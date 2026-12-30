@@ -1,5 +1,5 @@
 'use strict';
-const remoteEngine='';
+const remoteEngine='https://leoshrotri--frcautoscout-web.us-east.modal.run';
 const usingCloud=!!remoteEngine && location.hostname==='leoshrotri.github.io';
 const engine=usingCloud?remoteEngine:'http://127.0.0.1:8765';
 const replay=$('replay'), overlay=$('overlay'),brush=overlay.getContext('2d');
@@ -11,11 +11,11 @@ function connection(ok){
 }
 if(usingCloud){
  $('engineState').textContent='Cloud analysis · first request may take a minute';
- $('waiting').querySelector('small').textContent='Processing in the cloud. Keep this page open.';
+ $('waiting').querySelector('small').textContent='Processing on a shared cloud CPU. This may take several minutes. Keep this page open.';
 }else fetch(engine+'/api/health',{signal:AbortSignal.timeout(3500)}).then(r=>r.json()).then(j=>connection(j.service==='FRCAutoScout')).catch(()=>connection(false));
 const pct=(x,n)=>n?(x*100/n).toFixed(1)+'%':'—';
-async function automatic(key,teamNumber){
- if(location.protocol==='file:'){
+async function automatic(key,teamNumber,file=null){
+ if(location.protocol==='file:'&&!file){
   location.href=engine+'/#match='+key+'&team='+teamNumber;return
  }
  const known=matches.find(a=>a[1]===key&&teamNumber==='9995');
@@ -31,7 +31,18 @@ async function automatic(key,teamNumber){
  function done(){$('waiting').hidden=true;$('form').querySelector('button').disabled=false}
  function fail(e){done();msg(e.message);connection(false)}
  try{
-  const response=await fetch(engine+'/api/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,team:teamNumber})});
+  let upload;
+  if(file){
+   if(file.size>450000000||!file.size){done();msg('Use an MP4 under 450 MB.');return}
+   for(let pos=0;pos<file.size;pos+=2800000){
+    $('step').textContent='Uploading MP4 · '+Math.floor(100*pos/file.size)+'%';
+    const rr=await fetch(engine+'/api/upload/'+(upload||'new'),{method:'POST',body:file.slice(pos,pos+2800000)});
+    const chunk=await rr.json();
+    if(chunk.error){done();msg(chunk.error);return}
+    upload=chunk.upload;
+   }
+  }
+  const response=await fetch(engine+'/api/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,team:teamNumber,upload})});
   const data=await response.json();connection(true);
   if(data.error){done();msg(data.error);return}
   activeJob=data.job;
@@ -40,18 +51,18 @@ async function automatic(key,teamNumber){
     const j=await (await fetch(engine+'/api/status/'+activeJob)).json();
     if(j.error){done();msg(j.error);reviewed();return}
     $('progress').value=j.pct;$('step').textContent=j.label+' · '+j.pct+'%';
-    if(j.result){done();showReport(j.result);reviewed();return}
+    if(j.result){done();showReport(j.result,file);reviewed();return}
     refreshTimer=setTimeout(poll,1200);
-   }catch(e){fail(new Error(usingCloud?'The cloud engine disconnected. Try again.':'The local engine disconnected. Start it again to resume with cached video.'))}
+   }catch(e){fail(new Error(usingCloud?'The cloud engine disconnected. Try again.':'The analysis engine disconnected. Start it again to resume with cached video.'))}
   }
   poll();
  }catch(e){fail(new Error(usingCloud?'Could not reach the cloud engine. Try again later.':'Start FRCAutoScout on this computer and open the local site to analyze a match.'))}
 }
-function showReport(data){
+function showReport(data,file){
  report=data;
  const {key,team,path,reads,events,coverage}=data,n=events.length,scored=events.filter(q=>q[7]).length;
  $('analysis').hidden=false;$('autoName').textContent='Team '+team;
- $('original').href='https://www.youtube.com/watch?v='+key;
+ $('original').hidden=!!file; $('original').href='https://www.youtube.com/watch?v='+key;
  $('attempts').textContent=n||'—';$('makes').textContent=n?scored:'—';
  $('accuracy').textContent=pct(scored,n);$('coverage').textContent=coverage+'%';
  $('warning').textContent=!n?'No attributable flights detected. Results are inconclusive.':
@@ -78,8 +89,8 @@ function showReport(data){
   replay.currentTime=Math.max(0,(events[0]?.[0]??path[0][0]));
   $('autoSpeed').value='1';replay.playbackRate=1;
  };
- replay.onerror=()=>msg('Replay is unavailable. Restart the engine and run the match again.');
- replay.src=engine+'/api/video/'+activeJob;
+ replay.onerror=()=>msg('Replay unavailable. Try running the match again.');
+ replay.src=file?URL.createObjectURL(file):engine+'/api/video/'+activeJob;
  $('analysis').scrollIntoView({block:'start',behavior:'smooth'});
 }
 function drawAuto(){

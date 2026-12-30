@@ -26,7 +26,7 @@
 <p>Paste a YouTube match link and enter a team number to estimate shots, fuel scored and accuracy.</p>
 <form id="form"><label><span id="sourceLabel">Match video</span><input type="url" required id="url" placeholder="YouTube or direct video URL"><input type="file" id="file" accept="video/*" hidden style="display:none"></label><label>Team #<input id="team" inputmode="numeric" pattern="[1-9][0-9]{0,5}[a-zA-Z]?" required value="9995"></label><button type="submit">Analyze →</button></form>
 <div class="row"><div><select id="method" aria-label="Analysis mode"><option value="auto">Automatic</option><option value="manual">Manual review</option></select> &nbsp; <button class="link" id="switch">Use a video file</button></div><small id="engineState">Checking local engine…</small></div>
-<div id="connect" hidden>Automatic analysis needs the local engine running on this computer. <a href="https://github.com/Leoshrotri/FRCAutoScout#local-engine">Set up the engine ↗</a> or <a href="http://127.0.0.1:8765/">open it locally</a>. Reviewed replays work independently.</div>
+<div id="connect" hidden>Local analysis needs the engine running on this computer. <a href="https://github.com/Leoshrotri/FRCAutoScout#local-engine">Set up the engine ↗</a> or <a href="http://127.0.0.1:8765/">open it locally</a>. Reviewed replays work independently.</div>
 <div id="waiting" hidden><p id="step"></p><progress id="progress" max="100"></progress><small>Processing on this computer. A new match can take several minutes.</small></div>
 <div id="setup" hidden><p>Open the match, pause at the start and return here. Share just the video tab, then press play on YouTube. Keep both tabs visible in separate windows. The session clock starts when you share.</p><a id="open" class="button" target="_blank" rel="noopener">1 · Open YouTube ↗</a><button id="capture">2 · Share video tab</button><p>Use desktop Chrome or Edge. Only share the match tab. Tracking runs locally.</p></div><div role="status" id="msg"></div></section>
 <div id="analysis" hidden>
@@ -51,5 +51,5 @@
 <details><summary>Shot log</summary><div id="log"></div></details></div>
 <div class="row library"><h2>Mirage · 9995</h2><span class="muted">Tidal Tumble 2026 &nbsp; / &nbsp; Reviewed replays</span></div>
 <div class="cards" id="cards"></div>
-<footer>Scouting estimates only. Each reviewed replay includes shot paths, a live count, shift breakdowns and an alliance check. Automatic analysis runs on your computer. New estimates may miss shots or confuse nearby robots.</footer></main>
+<footer>Scouting estimates only. Each reviewed replay includes shot paths, a live count, shift breakdowns and an alliance check. On this public site, automatic analysis sends the match link or MP4 to the cloud engine. Only submit public footage you can share. New estimates may miss shots or confuse nearby robots.</footer></main>
 <script src="scout.js"></script><script src="automatic.js"></script></body></html>

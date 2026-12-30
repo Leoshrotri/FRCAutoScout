@@ -13,7 +13,9 @@ def source(key):
  temp=CACHE/(key+'.source.%(ext)s')
  cmd=[sys.executable,'-m','yt_dlp','--ignore-config','--no-playlist','--no-progress','--quiet','--js-runtimes','node','--match-filter','duration <= 600 & !is_live','--max-filesize','450M','--socket-timeout','20','--retries','2','-f','bv[vcodec^=avc][height<=1080]/b[height<=1080]/bv[height<=1080]','-o',str(temp),'--print','after_move:filepath','https://www.youtube.com/watch?v='+key]
  q=sp.run(cmd,capture_output=True,text=True,timeout=360)
- if q.returncode or not q.stdout.strip():raise ValueError('Could not access a public match clip. Check YouTube availability, the ten-minute limit and yt-dlp updates.')
+ if q.returncode or not q.stdout.strip():
+  print('Video retrieval failed:',q.stderr[-550:],flush=True)
+  raise ValueError('The engine could not read this YouTube video. Try Use a video file with a permitted MP4 copy, or check the ten-minute limit.')
  src=Path(q.stdout.strip().splitlines()[-1])
  tmp=CACHE/(key+'.tmp.mp4')
  codec=sp.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=codec_name','-of','csv=p=0',str(src)]).strip()

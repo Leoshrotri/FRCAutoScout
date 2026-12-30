@@ -9,7 +9,7 @@ image=(modal.Image.debian_slim(python_version="3.11")
  .env({"FRC_CLOUD":"1","FRC_CACHE":"/tmp/frc","YOLO_CONFIG_DIR":"/tmp/frc/config"})
  .add_local_dir(root/"auto","/app/auto",ignore=["__pycache__","*.pyc"],copy=True)
  .run_commands("python /app/auto/prepare.py"))
-@app.function(image=image,gpu="T4",cpu=2,memory=8192,max_containers=1,scaledown_window=120,timeout=1200)
+@app.function(image=image,cpu=2,memory=4096,max_containers=1,scaledown_window=60,timeout=1200)
 @modal.concurrent(max_inputs=16)
 @modal.web_server(8765,startup_timeout=120)
 def web():

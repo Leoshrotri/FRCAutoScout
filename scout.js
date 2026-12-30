@@ -10,13 +10,13 @@ const msg=s=>$('msg').textContent=s,state=s=>$('state').textContent=s;
 const time=()=>live?(performance.now()-start)/1000:v.currentTime;
 const format=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'.'+Math.floor(t*10)%10;
 $('switch').onclick=()=>{
- local=!local;$('method').disabled=local;if(local)$('method').value='manual';
+ local=!local;
  for(const id of ['url','file']){
   const show=(id==='file')===local;
   $(id).hidden=!show;$(id).style.display=show?'block':'none';$(id).disabled=!show;$(id).required=show;
  }
  $('switch').textContent=local?'Use a video link':'Use a video file';
- $('sourceLabel').textContent=local?'Video file':'Match video';$('setup').hidden=true;msg('');
+ $('sourceLabel').textContent=local?'MP4 · Automatic mode uploads to the engine':'Match video';$('setup').hidden=true;msg('');
 };
 $('url').oninput=$('team').oninput=()=>{$('setup').hidden=true;msg('')};
 function clearTarget(){
@@ -47,6 +47,7 @@ $('form').onsubmit=e=>{
  e.preventDefault();msg('');$('setup').hidden=true;
  if(!allow())return;
  if(!local&&$('method').value==='manual')$('analysis').hidden=true;
+ if(local&&$('method').value==='auto'){end();automatic('uploaded000',$('team').value,$('file').files[0]);return}
  if(local){$('analysis').hidden=true;begin(null);v.removeAttribute('crossorigin');v.src=fileURL=URL.createObjectURL($('file').files[0]);return}
  const u=new URL($('url').value);
  if(!['https:','http:'].includes(u.protocol))return msg('Use a YouTube or direct HTTPS video link.');

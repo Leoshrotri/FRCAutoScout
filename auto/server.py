@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 CLOUD=os.getenv('FRC_CLOUD')=='1'
 ADDR='127.0.0.1:8765'
 PAGES='https://leoshrotri.github.io'
-jobs={};lock=threading.Lock()
+uploads={};jobs={};lock=threading.Lock()
 
 def worker(job,key,team):
  def progress(label,pct):jobs[job]=dict(label=label,pct=pct)
@@ -41,7 +41,34 @@ class App(BaseHTTPRequestHandler):
   super().end_headers()
  def do_OPTIONS(self):
   self.send(200 if self.allowed() else 403,{})
+ def upload(self):
+  # Only accept a single ordered MP4 upload. Never use client filenames.
+  if not lock.acquire(False):return self.send(409,dict(error='Engine busy. Retry shortly.'))
+  try:
+   p=self.path.split('/')[-1]
+   n=int(self.headers.get('Content-Length','0'))
+   if not 0<n<=3000000:return self.send(400,dict(error='Invalid chunk size.'))
+   self.connection.settimeout(45)
+   chunk=self.rfile.read(n)
+   if len(chunk)!=n:raise ValueError()
+   if p=='new':
+    if chunk[4:8]!=b'ftyp':return self.send(400,dict(error='Choose an MP4 video file.'))
+    for k in list(uploads):
+     if time.time()-uploads[k]>120:
+      (CACHE/(k+'.part')).unlink(missing_ok=True);del uploads[k]
+    if len(uploads)>=3:return self.send(409,dict(error='Upload slots busy. Please retry in two minutes.'))
+    p=uuid.uuid4().hex;uploads[p]=time.time()
+   if p not in uploads:raise ValueError()
+   f=CACHE/(p+'.part')
+   if (f.stat().st_size if f.exists() else 0)+n>450000000:raise ValueError()
+   with f.open('ab') as stream:stream.write(chunk)
+   uploads[p]=time.time()
+   return self.send(200,dict(upload=p))
+  except (ValueError,OSError):return self.send(400,dict(error='Upload interrupted. Please retry.'))
+  finally:lock.release()
  def do_POST(self):
+  if self.allowed() and self.path.startswith('/api/upload/'):
+   return self.upload()
   if not self.allowed() or self.path!='/api/start' or self.headers.get('Content-Type')!='application/json':return self.send(403,{})
   try:
    length=int(self.headers.get('Content-Length','0'))
@@ -49,6 +76,12 @@ class App(BaseHTTPRequestHandler):
    q=json.loads(self.rfile.read(length));key=q['key'];team=q['team']
    if not re.fullmatch('[a-zA-Z0-9_-]{11}',key) or not re.fullmatch('[1-9][0-9]{0,4}',team):raise ValueError()
   except Exception:return self.send(400,{'error':'Use an individual video and numeric team number.'})
+  if q.get('upload'):
+   token=q['upload']
+   if not isinstance(token,str) or token not in uploads:return self.send(400,dict(error='Upload expired.'))
+   uploads.pop(token,None)
+   key='file'+uuid.uuid4().hex[:7]
+   (CACHE/(token+'.part')).replace(CACHE/(key+'.mp4'))
   if CLOUD:
    for old,item in list(jobs.items()):
     res=item.get('result',{})

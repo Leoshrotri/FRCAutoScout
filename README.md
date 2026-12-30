@@ -6,7 +6,7 @@
 
 Paste a public, single-match YouTube link, type the number printed on the bumper and select **Analyze**. The app produces an estimated count of attempts, likely makes and shooting accuracy, a synchronized overlay and a downloadable shot log. The reviewed Mirage cards open the original human-reviewed replays. Entering those same links in the form runs the automatic estimator separately.
 
-The website needs the local Python engine for automatic analysis. GitHub Pages serves the interface and reviewed examples. It cannot run the models itself. Use the local address after startup if the hosted page is unavailable or your browser blocks local connections.
+The public website uses a cloud worker for automatic analysis. GitHub Pages serves the interface and reviewed examples. It cannot run the models itself. Use the local address after startup if the hosted page is unavailable or your browser blocks local connections.
 
 On macOS with Python 3.11, FFmpeg and Node 22+ installed, open **Start FRCAutoScout.command** from the repository. The first run installs dependencies and verified model weights. Leave the terminal open while using the app. Alternatively run these commands from the repository root on a computer with those prerequisites.
 
@@ -45,7 +45,7 @@ Original broadcasts are credited to the event video producers. FRCAutoScout is a
 
 ## Cloud deployment
 
-The site is hosted on GitHub Pages. The Python service can run separately on Modal. The public frontend defaults to the local engine until a deployment URL is configured. Before making a worker public, enforce a workspace spending limit. A single T4 container is allowed and the worker scales to zero. This limits concurrency, not total cost. Polling, video playback and waiting for idle shutdown can consume compute credits too.
+The site is hosted on GitHub Pages. The Python service can run separately on Modal. The public frontend connects to Modal, while localhost uses the Python service. Before making a worker public, enforce a workspace spending limit. A single CPU container is allowed and the worker scales to zero. This limits concurrency, not total cost. Polling, video playback and waiting for idle shutdown can consume compute credits too.
 
 With a signed-in Modal CLI, run `modal deploy cloud.py` from the repository root and set `remoteEngine` in automatic.js to the returned HTTPS endpoint without a trailing slash. Verify a fresh clip with the hosted service before relying on it. Some YouTube videos may be blocked from datacenter networks. The worker keeps a temporary cache of video and detections. Session links expire when the container shuts down.
 
