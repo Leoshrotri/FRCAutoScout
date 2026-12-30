@@ -1,0 +1,20 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+with sync_playwright() as pw:
+ b=pw.chromium.launch(channel='chrome',headless=True)
+ p=b.new_page(viewport={'width':1270,'height':920},accept_downloads=True)
+ p.on('pageerror',lambda e: print(e))
+ p.goto(Path('../../outputs/Mirage-Q47.html').resolve().as_uri())
+ p.wait_for_function('document.querySelector("video").readyState>=2',timeout=8000)
+ p.wait_for_timeout(400)
+ p.click('#zoom');p.wait_for_timeout(200);p.locator('#player').screenshot(path='zoom.jpg');p.click('#expand');p.wait_for_timeout(200);print('full screen',p.evaluate('!!document.fullscreenElement'));p.click('#expand');p.click('#zoom')
+ print(p.locator('#phases').inner_text(),p.locator('#audit').inner_text())
+ p.click('#next');p.wait_for_timeout(220);print('step',p.locator('time').inner_text())
+ p.click('#play');p.wait_for_timeout(650);p.click('#play');print('play',p.locator('time').inner_text())
+ p.locator('#runs button').nth(1).click();p.wait_for_timeout(800);print('jump',p.locator('time').inner_text(),p.evaluate('v.playbackRate'));p.evaluate('v.pause()')
+ p.evaluate('go(181)');p.wait_for_timeout(300);print('end',p.locator('aside').inner_text())
+ with p.expect_download() as dl:p.click('#csv')
+ print('CSV lines',len(Path(dl.value.path()).read_text().splitlines()))
+ p.set_viewport_size({'width':390,'height':844});p.evaluate('go(40.9);window.scrollTo(0,0)');p.wait_for_timeout(400);p.screenshot(path='mobile.jpg')
+ print('mobile width',p.evaluate('document.documentElement.scrollWidth'))
+ b.close()
