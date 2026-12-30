@@ -18,12 +18,12 @@
 <p>Qualification 12 · Far-side start. Estimates for Mirage alone, excluding 973, 980 and human throws.</p>
 <div class="totals"><div><b>259</b>Shots</div><div><b>234</b>Likely scored</div><div><b>25</b>Likely unscored</div><div><b>90.3%</b>Est. accuracy</div></div>
 <section id="player" aria-label="Match replay">
-<div class="screen"><div class="stage" id="stage"><video id="vid" playsinline muted preload="auto"></video><canvas id="paint" width="1360" height="648"></canvas><canvas id="tv" width="238" height="66"></canvas></div>
+<div class="screen"><div class="stage" id="stage"><video id="vid" playsinline preload="auto"></video><canvas id="paint" width="1360" height="648"></canvas><canvas id="tv" width="238" height="66"></canvas></div>
 <aside><div class="caps">9995 &nbsp; / &nbsp; Replay</div><strong id="phase">Endgame</strong>
 <div class="readouts"><div><b id="shots">–</b>Shots</div><div><b id="made">–</b>Likely in</div><div><b id="air">–</b>In flight</div><div><b id="rate">–</b>Accuracy</div></div>
 <p id="status">Loading the Red side replay…</p></aside></div>
 <div class="control"><div class="timeline"><div class="ticks" id="ticks"></div><div id="elapsed"></div><input id="seek" aria-label="Video time" min="8" max="180" value="157" step=".001" type="range"></div>
-<div class="transport"><button id="play">▶ Play</button><time id="stamp"></time><button id="start">↺ Start</button><button id="prev" title="Previous Mirage shot">‹ Shot</button><button id="next" title="Next Mirage shot">Shot ›</button><select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><button id="zoom" aria-pressed="false">Zoom in</button><button id="expand">Full screen</button></div>
+<div class="transport"><button id="play">▶ Play</button><button type="button" class="sound" data-video="vid">Mute</button><time id="stamp"></time><button id="start">↺ Start</button><button id="prev" title="Previous Mirage shot">‹ Shot</button><button id="next" title="Next Mirage shot">Shot ›</button><select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><button id="zoom" aria-pressed="false">Zoom in</button><button id="expand">Full screen</button></div>
 </div></section>
 <div class="legend"><label><input id="track" type="checkbox" checked>Track 9995</label><label><input id="balls" type="checkbox" checked>Shot paths</label><label><input id="others" type="checkbox">Other robot paths</label><span><i class="dot"></i>Likely in</span><span><i class="dot miss"></i>Likely out</span><span><i class="dot mixed"></i>Run estimate</span><a href="https://www.youtube.com/watch?v=fsCkn4IcjmE" target="_blank" rel="noopener">Original video ↗</a></div>
 <p class="muted">The replay opens on an endgame volley. Press Start for auto. The red number is the broadcast match score, including penalties. The panel counts only 9995. When individual outcomes are unclear, the counter shows a range until the run ends.</p>
@@ -40,7 +40,7 @@
 <p><b>Robot identity.</b> I followed the far-side turret using its route, white rear emblem and shot direction. The brackets interpolate between positions marked by hand. Dashed gold brackets mean the robot is partly or fully hidden, often behind the red hub.</p>
 <p><b>Ball paths.</b> The circles follow curves fitted to moving yellow regions in successive frames. Gray paths show selected partner shots when enabled. The two dashed yellow paths near 0:19 mark possible overlapping attempts. Both count in the estimate of 259.</p>
 <p><b>Scoring.</b> Cyan and orange mark likely makes and misses where the paths or the full run support that call. Purple means the run total is estimated but the specific outcome is unresolved. For example, 25 apparent attempts at 2:16–2:22 correspond to a 12-point increase. During that run, the counter shows the possible range among completed shots, then settles on 12 for the run. The camera cannot see the sensors or every rebound.</p>
-<p><b>Timing.</b> The clock and match score come directly from the broadcast. The field image and graphics can be slightly out of sync. Shots crossing a boundary stay with their original scoring run. Accuracy uses completed flights. The silent replay follows the red side, with a brief pan to keep Mirage in view. Outside the controls, use the arrow keys to step one frame at a time.</p></details>
+<p><b>Timing.</b> The clock and match score come directly from the broadcast. The field image and graphics can be slightly out of sync. Shots crossing a boundary stay with their original scoring run. Accuracy uses completed flights. The replay follows the red side, with a brief pan to keep Mirage in view. Outside the controls, use the arrow keys to step one frame at a time.</p></details>
 <footer><a href="Mirage-Q47.html">Qualification 47 →</a><a href="https://www.thebluealliance.com/match/2026catt_qm12">TBA results · 8005B</a><a href="https://www.youtube.com/watch?v=fsCkn4IcjmE">Match broadcast · 9995</a></footer>
 </main>
 <script>
@@ -183,4 +183,12 @@ $('csv').onclick=()=>{
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\r\n')],{type:'text/csv'}));a.download='Mirage-Q12-shots.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 };
 v.src="Mirage-Q12.mp4";
+</script><script>
+for(const button of document.querySelectorAll('button.sound')){
+ const media=document.getElementById(button.dataset.video);
+ const sync=()=>button.textContent=media.muted?'Unmute':'Mute';
+ media.addEventListener('volumechange',sync);
+ button.onclick=()=>{media.muted=!media.muted;sync()};
+ sync();
+}
 </script></body></html>

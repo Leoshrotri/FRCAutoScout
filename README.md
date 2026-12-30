@@ -37,7 +37,7 @@ Click the robot to initialize a local RGB patch tracker. It searches nearby pixe
 
 ## Reviewed footage
 
-The three Mirage replays include manually reviewed tracks, fitted fuel paths and precomputed estimates. Links to the original Tidal Tumble broadcasts and official TBA results are on each replay page. Counts are scouting estimates. Individual robot outcomes cannot be established from the alliance total. Each HTML file includes the reviewed coordinates and scoring logic. Its matching silent video must remain beside it.
+The three Mirage replays include manually reviewed tracks, fitted fuel paths and precomputed estimates. Links to the original Tidal Tumble broadcasts and official TBA results are on each replay page. Counts are scouting estimates. Individual robot outcomes cannot be established from the alliance total. Each HTML file includes the reviewed coordinates and scoring logic. Its matching video must remain beside it.
 
 The analysis directory preserves the offline Python research scripts, path annotations and candidate data for Q12 (root and red), Q47 (blue) and Q25 (q25). These match-specific scripts used Python 3.11, NumPy, OpenCV, SciPy and FFmpeg. They rely on original camera coordinates, local source videos and intermediate files. They are separate from the deployed site. To inspect the Q25 count without regenerating video, run python events.py inside analysis/q25 with the included v*.txt files. The fitted trajectory test uses an estimated hub center of x=640 with a 45 pixel margin and y=549 at the rim. The model cannot distinguish front and back rim misses reliably.
 

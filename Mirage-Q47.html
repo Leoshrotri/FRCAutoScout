@@ -16,12 +16,12 @@
 <p>Qualification 47 · Center start. Estimates for Mirage alone, excluding 4414 High Tide, 8005 and human throws.</p>
 <div class="totals"><div><b>220</b>Shots</div><div><b>196</b>Likely scored</div><div><b>24</b>Likely unscored</div><div><b>89.1%</b>Est. accuracy</div></div>
 <section id="player" aria-label="Match replay">
-<div class="screen"><div class="stage" id="stage"><video id="vid" playsinline muted preload="auto"></video><canvas id="paint" width="1360" height="648"></canvas><canvas id="tv" width="238" height="66"></canvas></div>
+<div class="screen"><div class="stage" id="stage"><video id="vid" playsinline preload="auto"></video><canvas id="paint" width="1360" height="648"></canvas><canvas id="tv" width="238" height="66"></canvas></div>
 <aside><div class="caps">9995 &nbsp; / &nbsp; Replay</div><strong id="phase">Shift 2</strong>
 <div class="readouts"><div><b id="shots">–</b>Shots</div><div><b id="made">–</b>Likely in</div><div><b id="air">–</b>In flight</div><div><b id="rate">–</b>Accuracy</div></div>
 <p id="status">Loading the Blue side replay…</p></aside></div>
 <div class="control"><div class="timeline"><div class="ticks" id="ticks"></div><div id="elapsed"></div><input id="seek" aria-label="Video time" min="12" max="183" value="76" step=".001" type="range"></div>
-<div class="transport"><button id="play">▶ Play</button><time id="stamp"></time><button id="start">↺ Start</button><button id="prev" title="Previous Mirage shot">‹ Shot</button><button id="next" title="Next Mirage shot">Shot ›</button><select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><button id="zoom" aria-pressed="false">Zoom in</button><button id="expand">Full screen</button></div>
+<div class="transport"><button id="play">▶ Play</button><button type="button" class="sound" data-video="vid">Mute</button><time id="stamp"></time><button id="start">↺ Start</button><button id="prev" title="Previous Mirage shot">‹ Shot</button><button id="next" title="Next Mirage shot">Shot ›</button><select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><button id="zoom" aria-pressed="false">Zoom in</button><button id="expand">Full screen</button></div>
 </div></section>
 <div class="legend"><label><input id="track" type="checkbox" checked>Track 9995</label><label><input id="balls" type="checkbox" checked>Shot paths</label><label><input id="others" type="checkbox">Other robot paths</label><span><i class="dot"></i>Likely in</span><span><i class="dot miss"></i>Likely out</span><a href="https://www.youtube.com/watch?v=OMIWogOCcVQ" target="_blank" rel="noopener">Original video ↗</a></div>
 <p class="muted">The replay opens during Shift 2. Press Start for auto or Zoom in for a closer look. The clock and Blue score come from the broadcast. The panel counts Mirage shots from estimated release through arrival at the hub. Accuracy uses completed flights.</p>
@@ -38,7 +38,7 @@
 <p><b>Robot identity.</b> I followed the center starter by its white rear emblem, side numbers and route. I marked robot positions by hand and interpolated between frames. Dashed brackets indicate an estimated position behind an obstruction. The near-side teal turret belongs to 4414. The wide bursts from 8005’s dumper are excluded from Mirage’s totals.</p>
 <p><b>Ball counting.</b> I fitted curved paths to moving yellow regions in successive frames and grouped them by launch position, direction and timing. The circles show fitted positions. A cyan or orange flash marks the estimated result at the opening. The optional gray paths show other detected robot shots. The alliance check also includes 10 apparent human scores in auto.</p>
 <p><b>Scoring uncertainty.</b> A likely score means the ball projects into the central part of the opening while scoring is available. The angle hides depth, rebounds and the sensors. The estimate uses a horizontal tolerance of 43 pixels around the estimated center in the original 1080p view. A five-pixel change either way gives <b>179 to 203</b> likely Mirage scores on the same 220 attempts. This sensitivity check excludes any errors in robot identity or missed launches.</p>
-<p><b>Timing.</b> I grouped early launches with the active period they reach and included the processing windows after deactivation. The Shift 4 and endgame split uses estimated arrival at the rim. Sensor times may differ. Use the left and right arrow keys outside the controls to step one video frame at a time. The silent video is a Blue-side crop of the match with the broadcast clock restored at upper right. Times refer to the original video.</p></details>
+<p><b>Timing.</b> I grouped early launches with the active period they reach and included the processing windows after deactivation. The Shift 4 and endgame split uses estimated arrival at the rim. Sensor times may differ. Use the left and right arrow keys outside the controls to step one video frame at a time. The video is a Blue-side crop of the match with the broadcast clock restored at upper right. Times refer to the original video.</p></details>
 <footer><a href="Mirage-Q12.html">← Qualification 12</a><a href="https://www.thebluealliance.com/match/2026catt_qm47">TBA results · 8005B</a><a href="https://www.youtube.com/watch?v=OMIWogOCcVQ">Match broadcast · 9995</a></footer>
 </main>
 <script>
@@ -170,4 +170,12 @@ $('csv').onclick=()=>{
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\r\n')],{type:'text/csv'}));a.download='Mirage-Q47-shots.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 };
 v.src="Mirage-Q47.mp4";
+</script><script>
+for(const button of document.querySelectorAll('button.sound')){
+ const media=document.getElementById(button.dataset.video);
+ const sync=()=>button.textContent=media.muted?'Unmute':'Mute';
+ media.addEventListener('volumechange',sync);
+ button.onclick=()=>{media.muted=!media.muted;sync()};
+ sync();
+}
 </script></body></html>
