@@ -89,8 +89,14 @@ function showReport(data,file){
   replay.currentTime=Math.max(0,(events[0]?.[0]??path[0][0]));
   $('autoSpeed').value='1';replay.playbackRate=1;
  };
- replay.onerror=()=>msg('Replay unavailable. Try running the match again.');
- replay.src=file?URL.createObjectURL(file):engine+'/api/video/'+activeJob;
+ loadReplay(data,file,activeJob);
+ if(!file){
+  try{
+   const recent=JSON.parse(localStorage.getItem('reports-v1')||'[]').filter(r=>r.team!==team||r.key!==key);
+   localStorage.setItem('reports-v1',JSON.stringify([data,...recent].slice(0,6)));
+   listReports();
+  }catch{}
+ }
  $('analysis').scrollIntoView({block:'start',behavior:'smooth'});
 }
 function drawAuto(){
@@ -151,3 +157,87 @@ if(location.origin===engine && location.hash){
   $('form').requestSubmit();
  }
 }
+
+let loadNumber=0,localVideo='';
+const playback=document.createElement('p');
+playback.setAttribute('role','status');
+$('autoStage').before(playback);
+async function loadReplay(data,file,job){
+ const serial=++loadNumber;
+ const current=()=>serial===loadNumber&&report===data;
+ replay.onerror=null;replay.pause();replay.removeAttribute('src');replay.load();
+ if(localVideo)URL.revokeObjectURL(localVideo);
+ const label=t=>{if(current())playback.textContent=t};
+ function retry(reason){
+  if(!current())return;
+  label(reason+' Your counts are still available. ');
+  if(file){label('Unable to decode the chosen video. Use an H.264 MP4.');return}
+  const btn=document.createElement('button');btn.textContent='Restore replay';
+  btn.onclick=()=>loadReplay(data,null,'');
+  const pick=document.createElement('input');
+  pick.type='file';pick.accept='video/mp4';pick.hidden=true;
+  const attach=document.createElement('button');attach.textContent='Attach matching MP4';
+  attach.onclick=()=>pick.click();
+  pick.onchange=()=>{if(pick.files[0])loadReplay(data,pick.files[0],'')};
+  playback.append(btn,' ',attach,pick);
+ }
+ try{
+  label('Loading replay…');
+  let blob=file,store;
+  const cacheKey=new URL('./saved-media/'+data.key,location.href).href;
+  if(!file){
+   try{
+    store=await caches.open('frc-replay-v1');
+    const saved=await store.match(cacheKey);
+    if(saved)blob=await saved.blob();
+   }catch{}
+   if(!blob){
+    let res;
+    if(job)res=await fetch(engine+'/api/video/'+job);
+    if(!res?.ok){
+     label('Restoring video without repeating analysis…');
+     const start=await fetch(engine+'/api/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:data.key,team:data.team})});
+     const status=await start.json();
+     if(!status.job)return retry(status.error||'Video recovery failed.');
+     while(current()){
+      const state=await (await fetch(engine+'/api/status/'+status.job)).json();
+      if(state.error)return retry(state.error);
+      if(state.result)break;
+      await new Promise(resolve=>setTimeout(resolve,1500));
+     }
+     if(!current())return;
+     res=await fetch(engine+'/api/video/'+status.job);
+    }
+    if(!res.ok)throw Error();
+    label('Saving video for uninterrupted playback…');
+    blob=await res.blob();
+    if(!blob.size||!blob.type.startsWith('video/'))throw Error();
+    if(store&&current()){
+     store.put(cacheKey,new Response(blob,{headers:{'Content-Type':'video/mp4'}})).then(async()=>{
+      for(const entry of (await store.keys()).slice(0,-2))await store.delete(entry);
+     }).catch(()=>{});
+    }
+   }
+  }
+  if(!current())return;
+  localVideo=URL.createObjectURL(blob);
+  replay.onerror=()=>{if(store)store.delete(cacheKey).catch(()=>{});retry('This video could not be decoded.')};
+  replay.src=localVideo;label('');
+ }catch{retry('The video transfer was interrupted.')}
+}
+function listReports(){
+ const box=$('recentReports');box.replaceChildren();
+ let saved=[];
+ try{saved=JSON.parse(localStorage.getItem('reports-v1')||'[]')}catch{}
+ if(!saved.length)return;
+ const title=document.createElement('strong');title.textContent='Recent reports on this browser';box.append(title);
+ for(const r of saved){
+  const btn=document.createElement('button');btn.textContent='Team '+r.team+' · '+r.key;
+  btn.onclick=()=>{msg('');$('url').value='https://youtu.be/'+r.key;$('team').value=r.team;activeJob='';showReport(r,null)};
+  box.append(btn)
+ }
+ const clear=document.createElement('button');clear.textContent='Clear saved reports and videos';
+ clear.onclick=()=>{localStorage.removeItem('reports-v1');if(window.caches)caches.delete('frc-replay-v1');listReports()};
+ box.append(clear);
+}
+listReports();

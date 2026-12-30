@@ -10,9 +10,15 @@ ADDR='127.0.0.1:8765'
 PAGES='https://leoshrotri.github.io'
 uploads={};jobs={};lock=threading.Lock()
 
-def worker(job,key,team):
+def worker(job,key,team,restore=False):
  def progress(label,pct):jobs[job]=dict(label=label,pct=pct)
  try:
+  if restore:
+   from analyze import source
+   progress('Restoring replay video',10)
+   source(key)
+   jobs[job]=dict(pct=100,label='Ready',result=dict(key=key))
+   return
   from analyze import run
   report=run(key,team,progress)
   jobs[job]=dict(pct=100,label='Ready',result=report)
@@ -69,13 +75,15 @@ class App(BaseHTTPRequestHandler):
  def do_POST(self):
   if self.allowed() and self.path.startswith('/api/upload/'):
    return self.upload()
-  if not self.allowed() or self.path!='/api/start' or self.headers.get('Content-Type')!='application/json':return self.send(403,{})
+  if not self.allowed() or self.path not in ('/api/start','/api/restore') or self.headers.get('Content-Type')!='application/json':return self.send(403,{})
   try:
    length=int(self.headers.get('Content-Length','0'))
    assert 0<length<512
    q=json.loads(self.rfile.read(length));key=q['key'];team=q['team']
    if not re.fullmatch('[a-zA-Z0-9_-]{11}',key) or not re.fullmatch('[1-9][0-9]{0,4}',team):raise ValueError()
   except Exception:return self.send(400,{'error':'Use an individual video and numeric team number.'})
+  restore=self.path=='/api/restore'
+  if restore and q.get('upload'):return self.send(400,{})
   if q.get('upload'):
    token=q['upload']
    if not isinstance(token,str) or token not in uploads:return self.send(400,dict(error='Upload expired.'))
@@ -85,7 +93,7 @@ class App(BaseHTTPRequestHandler):
   if CLOUD:
    for old,item in list(jobs.items()):
     res=item.get('result',{})
-    if res.get('key')==key and res.get('team')==team and (CACHE/(key+'.mp4')).is_file():
+    if res.get('key')==key and (restore or res.get('team')==team) and (CACHE/(key+'.mp4')).is_file():
      return self.send(200,dict(job=old))
   job=uuid.uuid4().hex
   if not lock.acquire(False):return self.send(409,{'error':'The engine is already working on a match. Let it finish before starting another.'})
@@ -96,7 +104,7 @@ class App(BaseHTTPRequestHandler):
     if old.stem!=key and re.fullmatch('[a-zA-Z0-9_-]{11}',old.stem):
      for f in CACHE.glob(old.stem+'*'):f.unlink(missing_ok=True)
   jobs[job]=dict(pct=1,label='Preparing local analysis')
-  threading.Thread(target=worker,args=(job,key,team),daemon=True).start()
+  threading.Thread(target=worker,args=(job,key,team,restore),daemon=True).start()
   self.send(200,dict(job=job))
  def do_GET(self):
   if not self.allowed():return self.send(403,{})
