@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>9995 Mirage · Tidal Tumble Q47</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f9;color:#122d3c;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1220px;margin:auto;padding:28px 4% 68px}button,a,input,select{cursor:pointer}button,select{font:inherit;border:0;border-radius:6px;color:inherit;background:transparent}a,.link{color:#086287;text-underline-offset:3px}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fc9e27}button:hover{background:#dceef6}header,.row,.head,nav,.legend,.transport{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.head,.row{justify-content:space-between}header{font-weight:680;letter-spacing:.08em;font-size:12px;color:#226484}nav{gap:4px}nav a,nav span{padding:6px 12px;border-radius:6px;text-decoration:none}nav span{background:#135ec7;color:white}h1{font-size:clamp(34px,4.7vw,50px);letter-spacing:-.055em;line-height:1.04;margin:17px 0 8px}h1 span{color:#185ebb}p{margin:6px 0 12px;color:#435c69;max-width:850px}h2{font-size:23px;margin:0;letter-spacing:-.035em}.head{margin:31px 0 12px}.muted,small{font-size:13px;color:#52707e}.caps,th{font-size:11px;text-transform:uppercase;letter-spacing:.095em;font-weight:720}.totals{background:white;border:1px solid #dfe7ed;border-left:5px solid #246ad5;display:grid;grid-template-columns:repeat(4,1fr);margin:18px 0 15px;border-radius:9px;padding:12px 0}.totals div{padding:0 10%;border-right:1px solid #dfebef;color:#496374;font-size:13px}.totals div:last-child{border:0}.totals b{display:block;color:#112e40;font-size:clamp(25px,3vw,34px);line-height:1.2;letter-spacing:-.04em}.totals div:nth-child(2) b{color:#135ec7}
+#player{background:#0d2736;color:#edfaff;border-radius:12px;overflow:hidden;box-shadow:0 8px 26px #00243c16}.screen{display:grid;grid-template-columns:minmax(0,1fr) 225px}.stage{position:relative;background:#061924;aspect-ratio:1360/648;align-self:center;cursor:pointer}video,canvas{display:block;position:absolute;inset:0;width:100%;height:100%}canvas{pointer-events:none}aside{padding:20px;display:flex;flex-direction:column;justify-content:center;gap:12px;background:#102f40}aside .caps{color:#86e5e9;font-size:11px}aside strong{font-size:22px;letter-spacing:-.02em}aside p{color:#c3d7e0;font-size:13px;line-height:1.42;margin:0;min-height:55px}.readouts{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:13px 0;border-block:1px solid #345363;font-size:12px;color:#a8c6d6}.readouts b{display:block;color:#fff;line-height:1.2;font-size:26px;letter-spacing:-.03em}.readouts div:nth-child(2) b{color:#67efda}#player button:hover,#player select:hover{background:#285065}.control{padding:10px 17px 13px}.timeline{position:relative;height:39px;margin:4px 8px 3px;background:linear-gradient(transparent 27px,#355061 27px,#355061 31px,transparent 31px)}.ticks{position:absolute;inset:0;pointer-events:none}.ticks i{position:absolute;bottom:15px;height:12px;width:2px;background:#66dbe6;opacity:.82}.ticks i.no{background:#ffb472;height:7px}.ticks em{position:absolute;bottom:12px;height:24px;width:1px;background:#557180}.ticks em span{font:10px system-ui;position:absolute;left:4px;top:-2px;color:#b1c8d4;white-space:nowrap}input[type=range]{appearance:none;position:absolute;left:-8px;width:calc(100% + 16px);height:34px;bottom:-7px;background:none;margin:0;z-index:2}input::-webkit-slider-thumb{appearance:none;background:white;width:15px;height:15px;border-radius:50%;box-shadow:0 1px 5px #00213477}input::-moz-range-thumb{background:white;width:15px;height:15px;border-radius:50%}#elapsed{position:absolute;bottom:8px;height:4px;background:#65dff4}#elapsed:after{content:"";position:absolute;bottom:4px;height:29px;right:0;width:1px;background:white}.transport{gap:6px;font-size:13px}.transport button,.transport select{padding:7px 10px;font-weight:550;background:#1a3b4e}.transport #play{min-width:84px;background:#7debe6;color:#082938;font-weight:740}.transport #play:hover{background:#bcfffa}time{margin:0 auto 0 7px;font-size:13px;white-space:nowrap}.transport select{color:white}.legend{margin-top:13px;font-size:13px;gap:15px;color:#46616f}.legend label{cursor:pointer;display:flex;align-items:center;gap:5px}.legend input{accent-color:#1266b5}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#008f9d;margin-right:4px}.dot.miss{background:#ef903a}.legend a{margin-left:auto}
+#player:fullscreen{display:flex;flex-direction:column;justify-content:center;border-radius:0}#player:fullscreen .screen{width:min(100%,calc((100vh - 120px)*2.099 + 225px));margin:auto}#player:fullscreen .control{margin-bottom:10px}
+.scroll{overflow:auto;border-radius:9px;border:1px solid #dae5eb}table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;background:white}td,th{padding:11px 14px;border-bottom:1px solid #e3eaee}th{background:#e8eff3;color:#46616f}td:first-child,th:first-child,.note{text-align:left}.note{width:48%;min-width:300px}td:first-child{white-space:nowrap;font-weight:650}tfoot{font-weight:740;background:#e8f1f7}tfoot td{border-bottom:0}tr.active{background:#e2f5f7}td button,.outline{color:#095d9a;font-weight:640;font-size:14px;padding:5px 8px;background:#eef5fb;white-space:nowrap}td button{margin-left:-5px}#runs td{vertical-align:top}td small{display:block;font-weight:500}.caution{color:#97501a;font-weight:650}#phases .note{color:#46616f}.audit{display:grid;grid-template-columns:1.2fr 1fr;gap:22px;align-items:start}.audit p{font-size:14px}.audit td,.audit th{padding:9px 13px}.callout{background:#e2eef5;border-radius:9px;padding:16px 19px}.callout b{font-size:18px}.callout p:last-child{margin:0}details{margin-top:20px;border-top:1px solid #dce5eb;padding-top:15px}summary{cursor:pointer;font-size:17px;font-weight:650}footer{margin-top:24px;font-size:13px;color:#58717f}footer a{margin-right:15px}
+@media(max-width:980px){.screen{grid-template-columns:minmax(0,1fr) 190px}aside{padding:12px;gap:7px}.readouts{padding:8px 0}.readouts b{font-size:22px}aside strong{font-size:18px}aside p{font-size:12px;min-height:0}.audit{grid-template-columns:1fr}}@media(max-width:800px){main{padding:17px 12px 40px}.screen{display:block}aside{display:grid;grid-template-columns:1fr 2fr;align-items:center;column-gap:12px}aside p{grid-column:1/-1}.readouts{border:none;padding:0;grid-template-columns:repeat(4,1fr);grid-row:1/3;grid-column:2}.readouts b{font-size:20px}aside strong{font-size:16px}aside .caps{font-size:10px}.control{padding:6px 10px 12px}.transport button,.transport select{padding:6px 8px}.totals div{padding:0 12px}header{gap:5px;font-size:11px}.ticks em span{display:none}.legend a{margin-left:0}#player:fullscreen .screen{width:min(100%,calc((100vh - 260px)*2.099))}}@media(max-width:560px){body{font-size:14px}header{letter-spacing:.03em}nav a,nav span{padding:4px 7px}th,td{padding:9px 8px}.totals{grid-template-columns:1fr 1fr;row-gap:12px}.transport{font-size:12px;gap:5px}.transport #play{min-width:68px}time{font-size:12px}.legend{gap:9px;font-size:12px}.readouts{gap:6px;font-size:10px}.readouts b{font-size:17px}.audit td,.audit th{padding:8px}aside{grid-template-columns:1fr 2.45fr}.head{gap:6px}.note{min-width:238px}.transport #start{order:5}#expand{order:6}.transport #next{order:4}.transport #prev{order:3}#runs .note{min-width:220px}}
+
+.stage{overflow:hidden}.stage video,#paint{transform-origin:top left}#tv{position:absolute;display:none;left:auto;bottom:auto;top:3%;right:1.55%;width:17.5%;height:auto}.closeup #tv{display:block}.big{position:fixed;inset:0;z-index:5;overflow:auto;display:flex;justify-content:center;flex-direction:column}#zoom[aria-pressed=true]{background:#267777;color:white}
+@media(max-width:560px){.transport #zoom{order:6}.transport #start{order:5}.transport #expand{order:7}.transport #prev{margin-left:auto}.transport #next{margin-right:auto}.transport #play{min-width:69px}.transport button,.transport select{padding:6px}.transport{gap:4px}time{margin-left:3px}}
+</style></head>
+<body><main>
+<header><div>TIDAL TUMBLE 2026 &nbsp; / &nbsp; BLUE ALLIANCE</div><nav><a href="Mirage-Q12.html">Q12</a><span>Q47</span></nav></header>
+<h1><span>9995</span> · Mirage</h1>
+<p>Qualification 47 · Center start. Estimates for Mirage alone, excluding 4414 High Tide, 8005 and human throws.</p>
+<div class="totals"><div><b>220</b>Shots</div><div><b>196</b>Likely scored</div><div><b>24</b>Likely unscored</div><div><b>89.1%</b>Est. accuracy</div></div>
+<section id="player" aria-label="Match replay">
+<div class="screen"><div class="stage" id="stage"><video id="vid" playsinline muted preload="auto"></video><canvas id="paint" width="1360" height="648"></canvas><canvas id="tv" width="238" height="66"></canvas></div>
+<aside><div class="caps">9995 &nbsp; / &nbsp; Replay</div><strong id="phase">Shift 2</strong>
+<div class="readouts"><div><b id="shots">–</b>Shots</div><div><b id="made">–</b>Likely in</div><div><b id="air">–</b>In flight</div><div><b id="rate">–</b>Accuracy</div></div>
+<p id="status">Loading the Blue side replay…</p></aside></div>
+<div class="control"><div class="timeline"><div class="ticks" id="ticks"></div><div id="elapsed"></div><input id="seek" aria-label="Video time" min="12" max="183" value="76" step=".001" type="range"></div>
+<div class="transport"><button id="play">▶ Play</button><time id="stamp"></time><button id="start">↺ Start</button><button id="prev" title="Previous Mirage shot">‹ Shot</button><button id="next" title="Next Mirage shot">Shot ›</button><select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><button id="zoom" aria-pressed="false">Zoom in</button><button id="expand">Full screen</button></div>
+</div></section>
+<div class="legend"><label><input id="track" type="checkbox" checked>Track 9995</label><label><input id="balls" type="checkbox" checked>Shot paths</label><label><input id="others" type="checkbox">Other robot paths</label><span><i class="dot"></i>Likely in</span><span><i class="dot miss"></i>Likely out</span><a href="https://www.youtube.com/watch?v=OMIWogOCcVQ" target="_blank" rel="noopener">Original video ↗</a></div>
+<p class="muted">The replay opens during Shift 2. Press Start for auto or Zoom in for a closer look. The clock and Blue score come from the broadcast. The panel counts Mirage shots from estimated release through arrival at the hub. Accuracy uses completed flights.</p>
+<div class="head"><h2>Shift by shift</h2><button class="outline" id="csv">Download shot log ↓</button></div>
+<div class="scroll"><table id="phases"><thead><tr><th>Period</th><th>Shots</th><th>In</th><th>Out</th><th>Accuracy</th><th class="note">What to watch</th></tr></thead><tbody></tbody><tfoot><tr><td>9995 total</td><td>220</td><td>196</td><td>24</td><td>89.1%</td><td></td></tr></tfoot></table></div>
+<div class="head"><h2>Shooting runs</h2><span class="muted">Select a time to review the video at half speed.</span></div>
+<div class="scroll"><table id="runs"><thead><tr><th>Video time</th><th>Shots</th><th>In</th><th>Out</th><th>Accuracy</th><th class="note">How I separated the shots</th></tr></thead><tbody></tbody></table></div>
+<div class="head"><h2>Blue alliance cross-check</h2><button class="outline" id="finish">▶ Watch through 0:00</button></div>
+<div class="audit"><div class="scroll"><table id="audit"><thead><tr><th>Period</th><th>Visual</th><th>TBA fuel</th><th>Difference</th></tr></thead><tbody></tbody><tfoot><tr><td>Blue total</td><td>823</td><td>810</td><td>+13</td></tr></tfoot></table></div>
+<div class="callout"><b>823 visual vs. 810 official</b><p>The visual count is 13 high (1.6%). Opposite errors cancel across periods. Transition is 13 high and endgame is 15 low. The overall gap cannot establish Mirage’s individual accuracy.</p>
+<p>The last live graphic shows 782. The <a href="https://www.youtube.com/watch?v=OMIWogOCcVQ&amp;t=210s">final screen</a> and <a href="https://www.thebluealliance.com/match/2026catt_qm47">TBA</a> show 810 fuel. All 28 additional points count for Blue.</p>
+<p>Under <a href="https://firstfrc.blob.core.windows.net/frc2026/Manual/HTML/2026GameManual.htm">FIRST §6.5</a>, fuel can register for up to three seconds after 0:00. The footage cannot establish a clog or split those 28 by robot. They are already included in 810.</p></div></div>
+<details open><summary>How reliable are the numbers?</summary>
+<p><b>Robot identity.</b> I followed the center starter by its white rear emblem, side numbers and route. I marked robot positions by hand and interpolated between frames. Dashed brackets indicate an estimated position behind an obstruction. The near-side teal turret belongs to 4414. The wide bursts from 8005’s dumper are excluded from Mirage’s totals.</p>
+<p><b>Ball counting.</b> I fitted curved paths to moving yellow regions in successive frames and grouped them by launch position, direction and timing. The circles show fitted positions. A cyan or orange flash marks the estimated result at the opening. The optional gray paths show other detected robot shots. The alliance check also includes 10 apparent human scores in auto.</p>
+<p><b>Scoring uncertainty.</b> A likely score means the ball projects into the central part of the opening while scoring is available. The angle hides depth, rebounds and the sensors. The estimate uses a horizontal tolerance of 43 pixels around the estimated center in the original 1080p view. A five-pixel change either way gives <b>179 to 203</b> likely Mirage scores on the same 220 attempts. This sensitivity check excludes any errors in robot identity or missed launches.</p>
+<p><b>Timing.</b> I grouped early launches with the active period they reach and included the processing windows after deactivation. The Shift 4 and endgame split uses estimated arrival at the rim. Sensor times may differ. Use the left and right arrow keys outside the controls to step one video frame at a time. The silent video is a Blue-side crop of the match with the broadcast clock restored at upper right. Times refer to the original video.</p></details>
+<footer><a href="Mirage-Q12.html">← Qualification 12</a><a href="https://www.thebluealliance.com/match/2026catt_qm47">TBA results · 8005B</a><a href="https://www.youtube.com/watch?v=OMIWogOCcVQ">Match broadcast · 9995</a></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), v=$('vid'), ctx=$('paint').getContext('2d'), path=__PATH__, raw=__DATA__;
+const phases=['Auto','Transition','Shift 1','Shift 2','Shift 3','Shift 4','Endgame'],starts=[14.45,37.5,47.5,72.5,97.5,122.5,147.45],official=[108,63,0,220,0,182,237];
+const phaseNotes=[
+'One possible shot behind the hub. Mirage then holds a load on the far side.',
+'The first 15 shots are the clearest isolated run. The second overlaps High Tide.',
+'Blue goes inactive. Mirage collects in neutral after finishing the previous volley.',
+'Watch Mirage’s short arc beside High Tide’s longer arc, then the return along the far wall.',
+'Mirage collects and comes back over the near bump.',
+'The far-wall volley is the biggest source of uncertainty. Several paths drift to the right of the opening.',
+'One continuous run crosses the 30-second mark. Mirage reloads before a final burst.'
+];
+const notes=['',
+'The broadcast ticks from 108 to 123 during this isolated stream. All 15 paths line up with the opening.',
+'Short arcs beside the hub overlap the longer stream from 4414. One ball appears to pass outside the right edge.',
+'The white rear emblem faces the camera. The nearer turret fires from farther right.',
+'Mirage shoots while moving toward the far trench. Blue rises from 288 to 311 before the next sustained run.',
+'The hub hides the source. 8005 is across the field and the diagonal stream is 4414’s. I assigned the near-vertical paths to Mirage.',
+'The two turret streams cross around 2:06. I followed the launch point as Mirage turns toward the far wall.',
+'The steep stream drifts right. This run is especially sensitive to the estimated edge of the opening.',
+'Mirage holds near the right wall with its white emblem visible. High Tide moves across the foreground.',
+'The same volley continues into endgame. High Tide moves away as Mirage finishes.',
+'Mirage stops near the field monitor. The wide spray near the hub belongs to 8005. The late stream in front is 4414.',
+'A single rightward arc appears above the hub while Mirage passes behind it. The launch is hidden. I counted it provisionally and excluded the higher human throws.'
+];
+const shots=raw.map(([t,x,y,vx,g,p,r,ok])=>({t,x,y,vx,g,p,r,ok,launch:t-Math.sqrt((600-y)/g),end:t+Math.sqrt((551-y)/g)})).sort((a,b)=>a.t-b.t);
+const mine=shots.filter(s=>s.r),sec=n=>String(n).padStart(2,'0'), tm=t=>Math.floor(t/60)+':'+sec(Math.floor(t%60)), dec=t=>tm(t)+'.'+Math.floor(t*10)%10, pct=(a,b)=>b?(a*100/b).toFixed(1)+'%':'—', sum=a=>a.reduce((n,s)=>n+s.ok,0);
+function add(id,first,a,note,key){
+ let n=a.length,b=sum(a),tr=$(id).tBodies[0].insertRow();tr.dataset.idx=key;
+ tr.innerHTML='<td>'+first+'</td><td>'+n+'</td><td>'+b+'</td><td>'+(n-b)+'</td><td>'+pct(b,n)+'</td><td class="note">'+note+'</td>';
+}
+const jump=(t,label,slow=false)=>'<button data-jump="'+t+'" data-slow="'+Number(slow)+'">▶ '+label+'</button>';
+phases.forEach((p,i)=>{
+ let a=mine.filter(s=>s.p===i);
+ add('phases',jump(i===0?13:Math.min(starts[i]-.7,...a.map(s=>s.launch-.6)),p),a,phaseNotes[i],i);
+ let total=sum(shots.filter(s=>s.p===i))+(i===0?10:0),diff=total-official[i];
+ $('audit').tBodies[0].insertRow().innerHTML='<td>'+p+'</td><td>'+total+'</td><td>'+official[i]+'</td><td>'+(diff>0?'+':'')+diff+'</td>';
+});
+const runs=[];
+for(let i of [11,1,2,3,4,5,6,7,8,9,10]){
+ let a=mine.filter(s=>s.r===i),start=Math.min(...a.map(s=>s.launch)),end=Math.max(...a.map(s=>s.end));runs.push({start,end,i});
+ add('runs',jump(start-.85,dec(start)+' – '+dec(end),true)+'<small>'+phases[a[0].p]+'</small>',a,([2,5,6,7,11].includes(i)?'<small class="caution">Less certain</small>':'')+notes[i],i);
+}
+const before=t=>100*(t-12)/171;
+$('ticks').innerHTML=starts.map((s,i)=>'<em style="left:'+before(s)+'%"><span>'+['Auto','Trans.','S1','S2','S3','S4','End'][i]+'</span></em>').join('')+mine.map(s=>'<i class="'+(s.ok?'':'no')+'" style="left:'+before(s.t)+'%"></i>').join('');
+const xy=(s,d)=>[s.x+s.vx*(d-.06*d*d),s.y+s.g*d*d];
+function line(a,b,c,d){ctx.moveTo(a,b);ctx.lineTo(c,d)}
+function robot(t){
+ let i=path.findIndex(k=>k[0]>t);if(i<1)return false;
+ let [a,x,y,h]=path[i-1],[b,x1,y1,h1]=path[i],f=(t-a)/(b-a);x+=(x1-x)*f;y+=(y1-y)*f;
+ let hidden=f<.5?h:h1;
+ if(!$('track').checked)return hidden;
+ ctx.save();ctx.translate(x,y);
+ let color=hidden?'#ffda82':'#4df9ff',w=y>670?71:62,u=y>670?48:42;
+ ctx.beginPath();
+ for(let i of [-1,1])for(let j of [-1,1]){
+  ctx.moveTo(i*(w-20),j*u);ctx.lineTo(i*w,j*u);ctx.lineTo(i*w,j*(u-17));
+ }
+ if(hidden)ctx.setLineDash([6,5]);
+ ctx.lineWidth=7;ctx.strokeStyle='#001d32bd';ctx.stroke();ctx.lineWidth=3.5;ctx.strokeStyle=color;ctx.stroke();ctx.setLineDash([]);
+ let text=hidden?'9995 ?':'9995',pw=hidden?92:76,top=y>737?-u-32:u+4;
+ ctx.fillStyle='#061d2bef';ctx.fillRect(-pw/2,top,pw,29);ctx.fillStyle=color;ctx.font='bold 21px system-ui';ctx.textAlign='center';ctx.fillText(text,0,top+22);ctx.restore();return hidden;
+}
+function drawArc(s,t){
+ let d=Math.min(t,s.end)-s.t,other=!s.r,landed=t>=s.end;
+ if(other&&landed)return;
+ const color=other?'#dce4ef':landed?(s.ok?'#43fff0':'#ff9b4c'):'#60f5ff';
+ ctx.save();ctx.globalAlpha=other?.5:1;
+ if(!landed){
+  ctx.beginPath();for(let z=Math.max(s.launch-s.t,d-(other?.13:.19));z<=d+.001;z+=.012)ctx.lineTo(...xy(s,z));
+  ctx.strokeStyle=color;ctx.lineWidth=other?2:3;ctx.stroke();
+ }
+ let [x,y]=xy(s,d);ctx.beginPath();ctx.arc(x,y,landed?10+45*(t-s.end):other?8:10,0,Math.PI*2);
+ if(landed)ctx.globalAlpha=Math.max(0,1-(t-s.end)/.23);
+ ctx.strokeStyle='#071e32a6';ctx.lineWidth=other?2:5;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=other?2:3;ctx.stroke();ctx.restore()
+}
+let oldP=-1,oldR=-1,zoomed=false;
+$('zoom').onclick=()=>{
+ zoomed=!zoomed;$('zoom').setAttribute('aria-pressed',String(zoomed));$('zoom').textContent=zoomed?'Zoom out':'Zoom in';$('stage').classList.toggle('closeup',zoomed);render()
+};
+function zoomView(t){
+ let style='none';
+ if(zoomed){
+ const i=path.findIndex(k=>k[0]>t),a=path[i-1],b=path[i],x=a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);
+ const left=Math.max(0,Math.min(439, (x<1100?x+100:1200+(x-1100)*.55)-544-1360/3));
+ style='translate('+(-left*150/1360)+'%,-39.8%) scale(1.5)';
+ if(v.readyState>=2)$('tv').getContext('2d').drawImage(v,1098,20,238,66,0,0,238,66)
+ }
+ for(let el of [v,$('paint')])el.style.transform=style;
+}
+function render(){
+ let t=Math.max(12,Math.min(183,v.currentTime||76)), p=starts.reduce((n,s,i)=>t>=s?i:n,0),now=runs.find(a=>t>=a.start-.15&&t<=a.end),r=now?.i||0;
+ ctx.clearRect(0,0,1360,648);ctx.save();ctx.translate(-544,-200);
+ zoomView(t);let hidden=robot(t);
+ for(let o of [false,true])if($(o?'balls':'others').checked)for(let s of (o?mine:shots))if(!!s.r===o&&t>=s.launch&&t<=s.end+.23)drawArc(s,t);
+ ctx.restore();
+ let n=0,done=0,ok=0;
+ for(let s of mine){if(t>=s.launch)n++;if(t>=s.end){done++;ok+=s.ok}}
+ $('shots').textContent=n;$('made').textContent=ok;$('rate').textContent=pct(ok,done);$('air').textContent=n-done;
+ $('stamp').textContent=dec(t)+' / 3:03';$('seek').value=t;$('elapsed').style.width=before(t)+'%';
+ $('phase').textContent=t<14.45?'Center start':t>=180.5?'Final review':t>=177.5?'Processing':t>=34.45&&t<37.5?'Auto review':phases[p];
+ $('status').textContent=t>=180.5?'Blue finishes with 810 fuel. The live graphic freezes at 782.':t>=177.5?'Three seconds for fuel to clear the sensors. The broadcast clock is at zero.':hidden?'View obstructed. Dashed brackets mark the estimated location.':r?['','Isolated Mirage volley','Short volley beside the hub','Short arc beside High Tide','Moving back toward the trench','Far-side release','Two overlapping turret streams','Far-wall volley','Holding by the right wall','Continuing into endgame','Final Mirage volley','Possible auto shot'][r]+' · '+mine.filter(s=>s.r===r&&s.launch<=t).length+' shots this run.':t<34.5?'Follow the center starter. The wide vertical sprays belong to 8005.':t>174.5?'No further clear Mirage releases. Watch the final Blue volleys.':'Following 9995 between volleys. No clear launch at this instant.';
+ if(p!==oldP||oldR!==r){for(let tr of document.querySelectorAll('#runs tbody tr,#phases tbody tr'))tr.classList.toggle('active',Number(tr.dataset.idx)===(tr.closest('table').id==='runs'?r:p));oldP=p;oldR=r}
+}
+function play(){if(v.currentTime>=182.99)v.currentTime=12;v.play().catch(e=>{if(e.name!=='AbortError')$('status').textContent='Playback unavailable. Open the saved file in Chrome or Safari.'})}
+function go(t,start=false){if(!start)v.pause();v.currentTime=Math.max(12,Math.min(183,t));render();if(start)play()}
+function toggle(){if(v.paused)play();else v.pause()}
+function frame(){if(v.currentTime>=183){v.pause();if(v.currentTime>183)v.currentTime=183}render();if(!v.paused)requestAnimationFrame(frame)}
+v.onplay=()=>{$('play').textContent='Ⅱ Pause';requestAnimationFrame(frame)};
+v.onpause=()=>{$('play').textContent='▶ Play';render()};
+v.onseeked=render;v.onloadedmetadata=()=>go(76.4);
+$('play').onclick=$('stage').onclick=toggle;
+$('start').onclick=()=>go(12,true);$('seek').oninput=e=>go(+e.target.value);
+$('speed').onchange=e=>v.playbackRate=+e.target.value;
+for(let id of ['track','balls','others'])$(id).onchange=render;
+$('next').onclick=()=>go(mine.find(s=>s.t>v.currentTime+.01)?.t??183);
+$('prev').onclick=()=>go([...mine].reverse().find(s=>s.t<v.currentTime-.01)?.t??12);
+$('expand').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if($('player').requestFullscreen)$('player').requestFullscreen();else {$('player').classList.toggle('big');$('expand').textContent=$('player').classList.contains('big')?'Exit full screen':'Full screen'}};
+document.onfullscreenchange=()=>$('expand').textContent=document.fullscreenElement?'Exit full screen':'Full screen';
+document.addEventListener('keydown',e=>{if(e.target.matches('button,input,select,a,summary')||e.metaKey||e.ctrlKey||e.altKey)return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(v.currentTime+(e.key==='ArrowRight'?1:-1)/30)}});
+function review(t,slow){$('speed').value=slow?'.5':'1';v.playbackRate=slow?.5:1;go(t,true);$('player').scrollIntoView({block:'center',behavior:'smooth'})}
+for(let b of document.querySelectorAll('button[data-jump]'))b.onclick=()=>review(+b.dataset.jump,+b.dataset.slow);
+$('finish').onclick=()=>review(173,false);
+$('csv').onclick=()=>{
+ let rows=['team,match,shot,phase,run,release_s,apex_s,rim_s,projection,apex_x,apex_y,video'];
+ mine.forEach((s,i)=>rows.push([9995,'Q47',i+1,phases[s.p],runs.findIndex(a=>a.i===s.r)+1,s.launch.toFixed(3),s.t,s.end.toFixed(3),s.ok?'likely in':'likely out',s.x,s.y,'https://www.youtube.com/watch?v=OMIWogOCcVQ&t='+Math.floor(s.launch)+'s'].join(',')));
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\r\n')],{type:'text/csv'}));a.download='Mirage-Q47-shots.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+};
+v.src="data:video/mp4;base64,__MEDIA__";
+</script></body></html>
