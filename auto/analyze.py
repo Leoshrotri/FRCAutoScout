@@ -1,0 +1,55 @@
+import os,sys,subprocess as sp, json, re
+from pathlib import Path
+import numpy as np
+from prepare import CACHE,setup
+from identity import identify,attribute,recover
+from detect import scan
+from fuel import extract
+
+def source(key):
+ if not re.fullmatch('[a-zA-Z0-9_-]{11}',key):raise ValueError('Enter an individual match video.')
+ p=CACHE/(key+'.mp4')
+ if p.exists():return p
+ temp=CACHE/(key+'.source.%(ext)s')
+ cmd=[sys.executable,'-m','yt_dlp','--ignore-config','--no-playlist','--no-progress','--quiet','--js-runtimes','node','--match-filter','duration <= 600 & !is_live','--max-filesize','450M','--socket-timeout','20','--retries','2','-f','bv[vcodec^=avc][height<=1080]/b[height<=1080]/bv[height<=1080]','-o',str(temp),'--print','after_move:filepath','https://www.youtube.com/watch?v='+key]
+ q=sp.run(cmd,capture_output=True,text=True,timeout=360)
+ if q.returncode or not q.stdout.strip():raise ValueError('Could not access a public match clip. Check YouTube availability, the ten-minute limit and yt-dlp updates.')
+ src=Path(q.stdout.strip().splitlines()[-1])
+ tmp=CACHE/(key+'.tmp.mp4')
+ codec=sp.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=codec_name','-of','csv=p=0',str(src)]).strip()
+ sp.run(['ffmpeg','-loglevel','error','-y','-i',str(src),'-an','-c:v','copy' if codec==b'h264' else 'libx264','-movflags','+faststart',str(tmp)],check=True)
+ tmp.replace(p);src.unlink()
+ return p
+
+def run(key,team,progress=print):
+ setup()
+ progress('Reading public match video',2)
+ video=source(key)
+ data=CACHE/(key+'.npz')
+ if not data.exists():
+  raw=scan(video,CACHE,progress)
+  temp=CACHE/(key+'.tmp.npz')
+  np.savez_compressed(temp,**raw);temp.replace(data)
+ with np.load(data) as f:d=dict(f)
+ progress('Checking team identity and alliance partners',61)
+ base,rim,teams,n,c=identify(d,team)
+ path=recover(d,base,teams,c,rim)
+ side='left' if rim[0]<960 else 'right'
+ fuel=CACHE/(key+'-'+side+'.npy')
+ if not fuel.exists():
+  arcs=extract(video,rim,float(d['duration']),progress)
+  temp=CACHE/(key+'-tmp.npy')
+  np.save(temp,arcs);temp.replace(fuel)
+ progress('Matching launches to the robot and estimating outcomes',95)
+ events=attribute(d,path,rim,np.load(fuel),c)
+ rawtimes=set(base[:,0])
+ times=d['hubs'][:,0]; windows=np.unique(np.round(times))
+ seen=sum(np.min(abs(path[:,0]-t))<.5 for t in windows)
+ coverage=round(100*seen/max(1,len(windows)))
+ if len(path)<15 or coverage<10:raise ValueError('Too little reliable tracking to report a shot count for this robot.')
+ return dict(key=key,team=team,reads=n,coverage=coverage,rim=np.round(rim,2).tolist(),side=side,
+  path=[[round(float(v),3) for v in a]+[int(a[0] not in rawtimes)] for a in path],
+  events=[[round(float(v),4) for v in a] for a in events])
+if __name__=='__main__':
+ result=run(sys.argv[1],sys.argv[2])
+ print('Attempts',len(result['events']),'Likely in',sum(q[7] for q in result['events']),'Coverage',result['coverage'])

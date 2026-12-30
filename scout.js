@@ -10,7 +10,7 @@ const msg=s=>$('msg').textContent=s,state=s=>$('state').textContent=s;
 const time=()=>live?(performance.now()-start)/1000:v.currentTime;
 const format=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'.'+Math.floor(t*10)%10;
 $('switch').onclick=()=>{
- local=!local;
+ local=!local;$('method').disabled=local;if(local)$('method').value='manual';
  for(const id of ['url','file']){
   const show=(id==='file')===local;
   $(id).hidden=!show;$(id).style.display=show?'block':'none';$(id).disabled=!show;$(id).required=show;
@@ -46,20 +46,21 @@ function begin(capture){
 $('form').onsubmit=e=>{
  e.preventDefault();msg('');$('setup').hidden=true;
  if(!allow())return;
- if(local){begin(null);v.removeAttribute('crossorigin');v.src=fileURL=URL.createObjectURL($('file').files[0]);return}
+ if(!local&&$('method').value==='manual')$('analysis').hidden=true;
+ if(local){$('analysis').hidden=true;begin(null);v.removeAttribute('crossorigin');v.src=fileURL=URL.createObjectURL($('file').files[0]);return}
  const u=new URL($('url').value);
  if(!['https:','http:'].includes(u.protocol))return msg('Use a YouTube or direct HTTPS video link.');
  const host=u.hostname.replace(/^(www\.|m\.|music\.)/,'');
  if(['youtube.com','youtu.be','youtube-nocookie.com'].includes(host)){
   let id=host==='youtu.be'?u.pathname.split('/')[1]:u.searchParams.get('v')||u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)?.[1];
   if(!/^[\w-]{11}$/.test(id||''))return msg('Paste a single YouTube video link.');
-  const known=matches.find(a=>a[1]===id);
-  if(known&&$('team').value==='9995'){location.href='Mirage-Q'+known[0]+'.html';return}
+
+  if($('method').value==='auto'){end();automatic(id,$('team').value);return}
   $('open').href='https://www.youtube.com/watch?v='+id;$('setup').hidden=false;
   if(!navigator.mediaDevices?.getDisplayMedia)msg('Tab sharing is unavailable here. Use desktop Chrome on the hosted site or choose a file.');
   return;
  }
- begin(null);v.crossOrigin='anonymous';v.src=u.href;
+ if($('method').value==='auto')return msg('Automatic analysis requires a YouTube link. Choose manual review for direct files.');begin(null);v.crossOrigin='anonymous';v.src=u.href;
 };
 $('capture').onclick=async()=>{
  if(!navigator.mediaDevices?.getDisplayMedia)return msg('Tab sharing is unavailable in this browser.');
