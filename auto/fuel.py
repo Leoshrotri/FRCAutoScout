@@ -47,8 +47,13 @@ def extract(video,rim,duration,progress=print):
  w=round(1920/scale/2)*2
  left=round((hx if side==1 else 1920-hx)/scale-450)
  top=round(hy/scale-240)
- if min(top,left)<0 or w<left+720:raise ValueError('Hub too close to the camera edge for flight tracking.')
- vf=f'fps=30,scale={w}:-2,'+('hflip,' if side<0 else '')+f'crop=720:320:{left}:{top}'
+ # Pad only missing pixels. Preserve the hub-centered coordinate system.
+ cap=cv.VideoCapture(str(video))
+ height=round(w*cap.get(4)/cap.get(3)/2)*2
+ cap.release()
+ xpad=max(0,-left);ypad=max(0,-top)
+ pw=max(w+xpad,left+xpad+720);ph=max(height+ypad,top+ypad+320)
+ vf=f'fps=30,scale={w}:{height},format=bgr24,'+('hflip,' if side<0 else '')+f'pad={pw}:{ph}:{xpad}:{ypad}:black,crop=720:320:{left+xpad}:{top+ypad}'
  cmd=['ffmpeg','-loglevel','error','-i',str(video),'-vf',vf,'-pix_fmt','bgr24','-f','rawvideo','-']
  proc=sp.Popen(cmd,stdout=sp.PIPE)
  data=[];res=[];start=0

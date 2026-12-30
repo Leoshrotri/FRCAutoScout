@@ -78,7 +78,12 @@ def identify(d,team):
  # Use team locations to choose the correct scoring end even on mirrored fields.
  centers=[]
  for mask in [h[:,1]<960,h[:,1]>=960]:
-  a=h[mask&(h[:,5]>.4)]
+  a=h[mask&(h[:,5]>.24)&(h[:,3]>=36)]
+  if len(a)>5:
+   from scipy.spatial import cKDTree
+   xy=a[:,1:3]/[48,38]
+   support=cKDTree(xy).query_ball_point(xy,1,return_length=True)
+   a=a[np.linalg.norm(xy-xy[support.argmax()],axis=1)<1.5]
   if len(a)>5:centers.append(np.median(a[:,1:4],axis=0))
  if not centers:raise ValueError('Could not locate a stable hub opening.')
  rim=min(centers,key=lambda a:abs(a[0]-np.median(path[:,1])))

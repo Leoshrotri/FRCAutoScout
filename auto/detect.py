@@ -13,6 +13,20 @@ def scan(video,folder,progress=print):
  cap=cv.VideoCapture(str(video))
  fps=cap.get(5); count=cap.get(7)
  if not fps or count/fps>610:raise ValueError('Use a single match clip up to ten minutes.')
+ progress('Checking camera and hub visibility',4)
+ found=[]
+ for f in np.linspace(.10,.79,12):
+  cap.set(1,int(count*f))
+  ok,img=cap.read()
+  if not ok:continue
+  pred=model(img,imgsz=960,conf=.12,device=dev,verbose=False)[0]
+  for x,y,r,b,conf,cls in pred.boxes.data.cpu().numpy():
+   if cls==2 and (r-x)*1920/img.shape[1]>=36 and (y+b)/2>(r-x)*.42:
+    found.append((f,(x+r)/2/img.shape[1],(y+b)/2/img.shape[0]))
+  if any(len({u for u,x,y in found if abs(x-a)<.04 and abs(y-b)<.05})>=3 for _,a,b in found):break
+ else:
+  raise ValueError('Camera check failed. No stable hub opening was visible in the sampled frames. Try a wide field view.')
+ cap.set(1,0)
  step=max(1,round(fps/6))
  rows=[];hubs=[];n=0;batch=[];nums=[];features=[];patch=[]
  def flush():

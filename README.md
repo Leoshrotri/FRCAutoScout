@@ -42,3 +42,11 @@ The three Mirage replays include manually reviewed tracks, fitted fuel paths and
 The analysis directory preserves the offline Python research scripts, path annotations and candidate data for Q12 (root and red), Q47 (blue) and Q25 (q25). These match-specific scripts used Python 3.11, NumPy, OpenCV, SciPy and FFmpeg. They rely on original camera coordinates, local source videos and intermediate files. They are separate from the deployed site. To inspect the Q25 count without regenerating video, run python events.py inside analysis/q25 with the included v*.txt files. The fitted trajectory test uses an estimated hub center of x=640 with a 45 pixel margin and y=549 at the rim. The model cannot distinguish front and back rim misses reliably.
 
 Original broadcasts are credited to the event video producers. FRCAutoScout is an independent scouting project.
+
+## Cloud deployment
+
+The site is hosted on GitHub Pages. The Python service can run separately on Modal. The public frontend defaults to the local engine until a deployment URL is configured. Before making a worker public, enforce a workspace spending limit. A single T4 container is allowed and the worker scales to zero. This limits concurrency, not total cost. Polling, video playback and waiting for idle shutdown can consume compute credits too.
+
+With a signed-in Modal CLI, run `modal deploy cloud.py` from the repository root and set `remoteEngine` in automatic.js to the returned HTTPS endpoint without a trailing slash. Verify a fresh clip with the hosted service before relying on it. Some YouTube videos may be blocked from datacenter networks. The worker keeps a temporary cache of video and detections. Session links expire when the container shuts down.
+
+The camera preflight samples up to twelve frames after the video is available. The analysis chooses a consistent hub position and pads missing pixels outside the frame. Padding preserves coordinates but cannot restore occluded shots. The projection model still assumes a wide broadcast camera.

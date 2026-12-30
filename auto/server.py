@@ -1,10 +1,11 @@
-"""Loopback-only analysis service. Only public YouTube IDs are accepted."""
+"""Local or cloud analysis service. Only public YouTube IDs are accepted."""
 import json,re,threading,uuid,traceback,time,sys,os
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlsplit
 from prepare import CACHE
 ROOT=Path(__file__).resolve().parents[1]
+CLOUD=os.getenv('FRC_CLOUD')=='1'
 ADDR='127.0.0.1:8765'
 PAGES='https://leoshrotri.github.io'
 jobs={};lock=threading.Lock()
@@ -27,6 +28,8 @@ class App(BaseHTTPRequestHandler):
   self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store')
   self.end_headers();self.wfile.write(body)
  def allowed(self):
+  if CLOUD:
+   return self.headers.get('Origin') in (PAGES,None) and (self.command!='POST' or self.headers.get('Origin')==PAGES)
   return self.headers.get('Host')==ADDR and self.headers.get('Origin') in (None,'http://'+ADDR,PAGES)
  def end_headers(self):
   if self.headers.get('Origin')==PAGES:
@@ -46,8 +49,19 @@ class App(BaseHTTPRequestHandler):
    q=json.loads(self.rfile.read(length));key=q['key'];team=q['team']
    if not re.fullmatch('[a-zA-Z0-9_-]{11}',key) or not re.fullmatch('[1-9][0-9]{0,4}',team):raise ValueError()
   except Exception:return self.send(400,{'error':'Use an individual video and numeric team number.'})
+  if CLOUD:
+   for old,item in list(jobs.items()):
+    res=item.get('result',{})
+    if res.get('key')==key and res.get('team')==team and (CACHE/(key+'.mp4')).is_file():
+     return self.send(200,dict(job=old))
   job=uuid.uuid4().hex
   if not lock.acquire(False):return self.send(409,{'error':'The engine is already working on a match. Let it finish before starting another.'})
+  if CLOUD:
+   while len(jobs)>=40:jobs.pop(next(iter(jobs)))
+   videos=sorted(CACHE.glob('*.mp4'),key=lambda p:p.stat().st_mtime)
+   for old in videos[:-7]:
+    if old.stem!=key and re.fullmatch('[a-zA-Z0-9_-]{11}',old.stem):
+     for f in CACHE.glob(old.stem+'*'):f.unlink(missing_ok=True)
   jobs[job]=dict(pct=1,label='Preparing local analysis')
   threading.Thread(target=worker,args=(job,key,team),daemon=True).start()
   self.send(200,dict(job=job))
@@ -60,6 +74,7 @@ class App(BaseHTTPRequestHandler):
    q=jobs.get(name.split('/')[-1],{}).get('result')
    if not q:return self.send(404,{})
    p=CACHE/(q['key']+'.mp4')
+  elif CLOUD:return self.send(404,{})
   elif re.fullmatch(r'index\.html|scout\.js|automatic\.js|q(12|25|47)\.jpg|Mirage-Q(12|25|47)\.(html|mp4)',name):p=ROOT/name
   else:return self.send(404,{})
   if not p.is_file():return self.send(404,{})
@@ -84,7 +99,7 @@ class App(BaseHTTPRequestHandler):
    except (ConnectionResetError,BrokenPipeError):pass
 
 if __name__=='__main__':
- server=ThreadingHTTPServer(('127.0.0.1',8765),App)
+ server=ThreadingHTTPServer(('0.0.0.0' if CLOUD else '127.0.0.1',8765),App)
  print('FRCAutoScout ready at http://'+ADDR,flush=True)
  if '--open' in sys.argv:
   import webbrowser

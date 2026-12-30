@@ -35,7 +35,7 @@ def run(key,team,progress=print):
  base,rim,teams,n,c=identify(d,team)
  path=recover(d,base,teams,c,rim)
  side='left' if rim[0]<960 else 'right'
- fuel=CACHE/(key+'-'+side+'.npy')
+ fuel=CACHE/(key+'-v2-'+side+'.npy')
  if not fuel.exists():
   arcs=extract(video,rim,float(d['duration']),progress)
   temp=CACHE/(key+'-tmp.npy')
@@ -47,7 +47,7 @@ def run(key,team,progress=print):
  seen=sum(np.min(abs(path[:,0]-t))<.5 for t in windows)
  coverage=round(100*seen/max(1,len(windows)))
  if len(path)<15 or coverage<10:raise ValueError('Too little reliable tracking to report a shot count for this robot.')
- return dict(key=key,team=team,reads=n,coverage=coverage,rim=np.round(rim,2).tolist(),side=side,
+ return dict(limited=bool(rim[1]<rim[2]*1.8),key=key,team=team,reads=n,coverage=coverage,rim=np.round(rim,2).tolist(),side=side,
   path=[[round(float(v),3) for v in a]+[int(a[0] not in rawtimes)] for a in path],
   events=[[round(float(v),4) for v in a] for a in events])
 if __name__=='__main__':

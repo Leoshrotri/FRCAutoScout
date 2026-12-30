@@ -1,12 +1,18 @@
 'use strict';
-const engine='http://127.0.0.1:8765';
+const remoteEngine='';
+const usingCloud=!!remoteEngine && location.hostname==='leoshrotri.github.io';
+const engine=usingCloud?remoteEngine:'http://127.0.0.1:8765';
 const replay=$('replay'), overlay=$('overlay'),brush=overlay.getContext('2d');
 let report=null, activeJob='', refreshTimer;
 function connection(ok){
+ if(usingCloud){$('engineState').textContent=ok?'Cloud connected':'Cloud unavailable';return}
  $('engineState').textContent=ok?'● Local engine connected':'Local engine offline';
  $('connect').hidden=ok;
 }
-fetch(engine+'/api/health',{signal:AbortSignal.timeout(3500)}).then(r=>r.json()).then(j=>connection(j.service==='FRCAutoScout')).catch(()=>connection(false));
+if(usingCloud){
+ $('engineState').textContent='Cloud analysis · first request may take a minute';
+ $('waiting').querySelector('small').textContent='Processing in the cloud. Keep this page open.';
+}else fetch(engine+'/api/health',{signal:AbortSignal.timeout(3500)}).then(r=>r.json()).then(j=>connection(j.service==='FRCAutoScout')).catch(()=>connection(false));
 const pct=(x,n)=>n?(x*100/n).toFixed(1)+'%':'—';
 async function automatic(key,teamNumber){
  if(location.protocol==='file:'){
@@ -20,7 +26,7 @@ async function automatic(key,teamNumber){
  }
  if(!/^[1-9]\d{0,4}$/.test(teamNumber))return msg('Enter the one to five digits printed on the bumper.');
  clearTimeout(refreshTimer);replay.pause();$('analysis').hidden=true;
- $('waiting').hidden=false;$('progress').value=0;$('step').textContent='Connecting to the local engine…';
+ $('waiting').hidden=false;$('progress').value=0;$('step').textContent=usingCloud?'Connecting to the cloud…':'Connecting to the local engine…';
  $('form').querySelector('button').disabled=true;
  function done(){$('waiting').hidden=true;$('form').querySelector('button').disabled=false}
  function fail(e){done();msg(e.message);connection(false)}
@@ -36,10 +42,10 @@ async function automatic(key,teamNumber){
     $('progress').value=j.pct;$('step').textContent=j.label+' · '+j.pct+'%';
     if(j.result){done();showReport(j.result);reviewed();return}
     refreshTimer=setTimeout(poll,1200);
-   }catch(e){fail(new Error('The local engine disconnected. Start it again to resume with cached video.'))}
+   }catch(e){fail(new Error(usingCloud?'The cloud engine disconnected. Try again.':'The local engine disconnected. Start it again to resume with cached video.'))}
   }
   poll();
- }catch(e){fail(new Error('Start FRCAutoScout on this computer and open the local site to analyze a match.'))}
+ }catch(e){fail(new Error(usingCloud?'Could not reach the cloud engine. Try again later.':'Start FRCAutoScout on this computer and open the local site to analyze a match.'))}
 }
 function showReport(data){
  report=data;
@@ -51,6 +57,7 @@ function showReport(data){
  $('warning').textContent=!n?'No attributable flights detected. Results are inconclusive.':
  (coverage<70||reads<12?'Low confidence. ':'Partial estimate. ')+
  'Counts cover detected flights only. Missing stretches and overlapping shots may change the result.';
+ if(data.limited)$('warning').textContent+=' High hub position. The top of some flights may be hidden.';
  $('evidence').textContent=reads+' matching bumper reads · '+events.filter(q=>q[8]).length+' uncertain attempts · '+data.side+' hub · '+n+' estimated attempts';
  const runs=[];
  for(const a of events){
