@@ -60,3 +60,22 @@ class Tracking(unittest.TestCase):
         models=calibrate(d)
         self.assertEqual(len(models),1)
         np.testing.assert_allclose(models[0][1]@[1400,950,1],[1350,495],atol=.01)
+
+    def test_simultaneous_streams(self):
+        from streams import clusters
+        rows=np.array([[t,x,v,-710,800,12] for t in np.arange(0,1,.05)
+                       for x,v in [(1800,-80),(1900,-500)]])
+        groups=clusters(rows)
+        self.assertEqual(len(groups),2)
+        self.assertTrue(all(np.ptp(g[:,2])==0 for g in groups))
+
+    def test_descent_without_evidence_is_not_a_team_shot(self):
+        from streams import analyze_streams
+        labels=np.zeros((5,5,11));labels[:,:,10]=1
+        rows=np.array([[i/5,1500,900,60,55,.7,1] for i in range(5)])
+        view=dict(rows=rows,nums=labels)
+        down=np.array([[1+i/5,1500,30,-650,750,14] for i in range(5)])
+        empty=np.empty((0,6))
+        out=analyze_streams(view,'2910',1,[1460,250,200],empty,view,empty,down)
+        self.assertFalse(out['events'])
+        self.assertEqual(len(out['otherFlights']),5)

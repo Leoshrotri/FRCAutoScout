@@ -59,14 +59,26 @@ async function automatic(key,teamNumber,file=null){
  }catch(e){fail(new Error(usingCloud?'Could not reach the cloud engine. Try again later.':'Start FRCAutoScout on this computer and open the local site to analyze a match.'))}
 }
 let displayPath=[];
+const alternatives=document.createElement('label');
+const showOthers=document.createElement('input');
+showOthers.type='checkbox';
+alternatives.append(showOthers,' Show excluded flights · purple for another robot, gray for unresolved');
+alternatives.style.cssText='display:flex;align-items:center;gap:8px;margin:12px 0;font-size:15px';
+showOthers.style.width='auto';
+$('evidence').after(alternatives);
+alternatives.style.display='none';
+showOthers.onchange=()=>drawAuto();
 function pathWithHints(data){
  const hints=(data.positionHints||[]).map(([time,x,y,label])=>[time,x,y,120,105,1,0,label]);
- return [...data.path,...hints].sort((a,b)=>a[0]-b[0]);
+ const visible=data.streamMode?data.path.filter(row=>!hints.some(h=>Math.abs(h[0]-row[0])<.22)):data.path;
+ return [...visible,...hints].sort((a,b)=>a[0]-b[0]);
 }
 function showReport(data,file){
  report=data;
  // Use display-only hints. No interpolated position can manufacture an attempt.
  displayPath=pathWithHints(data);
+ alternatives.style.display=data.streamMode?'flex':'none';
+ showOthers.checked=false;
  document.querySelector('#analysis .tag').textContent=data.dumpReview?'Einstein · Match 7 · Reviewed volleys':'Automatic estimate';
  const {key,team,path,reads,events,coverage}=data,n=events.length,scored=events.filter(q=>q[7]).length;
  $('analysis').hidden=false;$('autoName').textContent='Team '+team;
@@ -85,6 +97,11 @@ function showReport(data,file){
   const paired=events.filter(q=>q[11]).length,down=events.filter(q=>q[13]==='descent').length;
   $('warning').textContent='Partial scouting estimate. Manually reviewed release windows isolate red 2910. Inferred runs use the close-up camera or flight direction when the wide view loses 2910. Dashed zones estimate position between sightings and do not increase measured coverage. The final score confirms 707 red fuel across all three robots.';
   $('evidence').textContent=paired+' flight estimates pair a rise with a descent. '+down+' use the descent alone. '+(n-paired-down)+' project the outcome from the rise alone. All paths are estimates. Select a run to review it at half speed.';
+ }
+ if(data.streamMode){
+  const count=kind=>events.filter(q=>q[14]===kind).length;
+  const other=data.otherFlights.filter(q=>q[14]==='other').length;
+  $('evidence').textContent=count('bumper')+' attempts linked by bumper reads · '+count('track')+' by position · '+count('inset')+' by close-up · '+count('exclusion')+' by partner elimination. Excluded flights include '+other+' linked to other robots and '+(data.otherFlights.length-other)+' unresolved. Missing or duplicate detections can affect totals.';
  }
  const runs=[];
  for(const a of events){
@@ -157,6 +174,16 @@ function drawAuto(){
   g.font='bold 21px system-ui';g.textAlign='center';g.fillStyle='#7efcd7';
   g.fillText(team+' · View 2',x,y-h/2-10);g.restore();
  }
+ if(showOthers.checked && report.otherFlights){
+  g.save();g.lineWidth=4;
+  for(const [peak,x,y,v,G,launch,end,,,,,,,leg,origin] of report.otherFlights){
+   if(t<launch||t>end||(leg==='descent'&&t<peak))continue;
+   const d=t-peak;
+   g.strokeStyle=origin==='other'?'#dca2ff':'#bcc5d4';
+   g.beginPath();g.arc(x+v*(d-.06*d*d),y+G*(1+.028*d)*d*d,14,0,Math.PI*2);g.stroke();
+  }
+  g.restore();
+ }
  let made=0,shots=0,finished=0;
  for(const [peak,x,y,v,G,launch,end,ok,weak,inferred,paired,reason,evidence] of events){
   if(t<launch)continue;
@@ -187,7 +214,7 @@ for(let [id,dir] of [['backShot',-1],['nextShot',1]])$(id).onclick=()=>{
  if(next)replay.currentTime=next[0];
 };
 $('saveAuto').onclick=()=>{
- const rows=['video_id,team,release_seconds,peak_seconds,rim_seconds,estimated_in,uncertain,inferred_identity,paired_descent,occlusion,flight_evidence',...report.events.map(q=>[report.key,report.team,...[q[5],q[0],q[6],q[7],q[8],q[10]??"",q[11]??"",q[12]??"",q[13]??""]].join(','))];
+ const rows=['video_id,team,release_seconds,peak_seconds,rim_seconds,estimated_in,uncertain,inferred_identity,paired_descent,occlusion,flight_evidence,attribution',...report.events.map(q=>[report.key,report.team,...[q[5],q[0],q[6],q[7],q[8],q[10]??"",q[11]??"",q[12]??"",q[13]??"",q[14]??""]].join(','))];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='team-'+report.team+'-auto.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 
@@ -285,15 +312,16 @@ function listReports(){
 listReports();
 
 async function einsteinReview(){
- if(location.hash!=='#einstein-2910')return;
+ const hash=location.hash;
+ if(!['#einstein-2910','#auto-2910'].includes(hash))return;
  try{
-  const response=await fetch('./auto/einstein2910.json');
+  const response=await fetch(hash==='#auto-2910'?'./auto/auto2910.json':'./auto/einstein2910.json');
   if(!response.ok)throw Error();
   const data=await response.json();
-  if(report||location.hash!=='#einstein-2910')return;
+  if(report||location.hash!==hash)return;
   $('url').value='https://youtu.be/'+data.key;
   $('team').value=data.team;
   showReport(data,null);
- }catch{msg('Could not load the reviewed Einstein report. Refresh to retry.')}
+ }catch{msg('Could not load the Einstein report. Refresh to retry.')}
 }
 if(usingCloud)einsteinReview();

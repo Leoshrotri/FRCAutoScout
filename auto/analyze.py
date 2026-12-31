@@ -89,9 +89,25 @@ def run(key,team,progress=print,review=None):
  seen=sum(np.min(abs(path[:,0]-t))<.5 for t in windows)
  coverage=round(100*seen/max(1,len(windows)))
  if len(path)<15 or coverage<10:raise ValueError('Too little reliable tracking to report a shot count for this robot.')
- return dict(tracker=4,secondary=secondary,reviewed=bool(review),visualCoverage=round(100*sum(np.min(abs(base[:,0]-t))<.5 for t in windows)/max(1,len(windows))),limited=bool(rim[1]<rim[2]*1.8),key=key,team=team,reads=n,coverage=coverage,rim=np.round(rim,2).tolist(),side=side,
+ report=dict(tracker=4,secondary=secondary,reviewed=bool(review),visualCoverage=round(100*sum(np.min(abs(base[:,0]-t))<.5 for t in windows)/max(1,len(windows))),limited=bool(rim[1]<rim[2]*1.8),key=key,team=team,reads=n,coverage=coverage,rim=np.round(rim,2).tolist(),side=side,
   path=[[round(float(v),3) for v in a]+[int(a[0] not in rawtimes),int(a[0] in visual)] for a in path],
   events=[[round(float(v),4) for v in a] for a in events])
+ # High, large hubs in 60fps split broadcasts support separate flight legs.
+ if not review and rim[2]>=150 and rim[1]<rim[2]*1.8:
+  import cv2
+  cap=cv2.VideoCapture(str(video));fps=cap.get(5);aspect=cap.get(3)/cap.get(4);cap.release()
+  if fps>=55 and abs(aspect-16/9)<.02:
+   from inset import scan_inset
+   from streams import legs,analyze_streams
+   progress('Reading lower cameras independently',99)
+   inset=scan_inset(video,CACHE,CACHE/(key+'-inset.npz'))
+   if len(inset['rows'])>30 and np.any((inset['rows'][:,1]-960)*(rim[0]-960)>0):
+    progress('Matching launch and descent streams',99)
+    up,down=legs(video,rim,CACHE/(key+'-'+side+'-legs.npz'))
+    if len(up)>10 and len(down)>10:
+     streams=analyze_streams(d,team,c,rim,path,inset,up,down)
+     if streams['events']:report.update(streams)
+ return report
 if __name__=='__main__':
  result=run(sys.argv[1],sys.argv[2])
  print('Attempts',len(result['events']),'Likely in',sum(q[7] for q in result['events']),'Coverage',result['coverage'])
