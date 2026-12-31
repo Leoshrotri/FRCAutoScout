@@ -36,3 +36,27 @@ class Tracking(unittest.TestCase):
         p = recover(d,path,['254'],1,[1300,400,112])
         self.assertGreater(len(p),3)
         self.assertFalse(np.any((p[:,0]>1)&(p[:,0]<8)))
+
+    def test_texture_without_number(self):
+        from multiview import advance
+        box=np.array([100.,100.,80.,60.])
+        xy=np.array([[91,99],[105,108],[109,87],[104,104],[99,101]])
+        links=np.hstack([xy,xy+[14,-4]])
+        moved=advance(box,links,True)
+        np.testing.assert_allclose(moved[:2],[114,96])
+        np.testing.assert_allclose(advance(moved,links,False),box)
+        self.assertIsNone(advance(box,links[:2],True))
+
+    def test_synchronized_calibration(self):
+        from multiview import calibrate
+        rng=np.random.default_rng(42)
+        xy=rng.uniform([1300,910],[1750,990],(40,2))
+        labels=np.zeros((40,5,11))
+        for j,k in enumerate([4,4,1,4,10]):labels[:,j,k]=1
+        def view(points):
+            return dict(rows=np.column_stack([np.arange(40),points]),nums=labels)
+        d=view(xy*.5+[650,20])
+        d['aux']=view(xy)
+        models=calibrate(d)
+        self.assertEqual(len(models),1)
+        np.testing.assert_allclose(models[0][1]@[1400,950,1],[1350,495],atol=.01)

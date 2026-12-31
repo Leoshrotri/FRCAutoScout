@@ -68,6 +68,9 @@ function showReport(data,file){
  $('warning').textContent=!n?'No attributable flights detected. Results are inconclusive.':
  (coverage<70||reads<12?'Low confidence. ':'Partial estimate. ')+
  'Counts cover detected flights only. Missing stretches and overlapping shots may change the result.';
+ if(data.tracker>=4){
+  $('warning').textContent+=(data.reviewed?' This match uses manually reviewed position markers.':'')+' Coverage counts seconds with a nearby track, including inferred positions. It does not measure identity accuracy.';
+ }
  if(data.limited)$('warning').textContent+=' High hub position. The top of some flights may be hidden.';
  $('evidence').textContent=reads+' corroborated track reads · '+(data.tracker>=3?events.filter(q=>q[10]).length+' attempts with inferred identity (dashed) · ':'Earlier tracker · ')+events.filter(q=>q[8]).length+' uncertain attempts · '+data.side+' hub · '+n+' estimated attempts';
  const runs=[];
@@ -115,6 +118,15 @@ function drawAuto(){
   g.strokeRect(x-w/2-5,y-h/2-5,w+10,h+10);g.setLineDash([]);
   g.fillStyle='#061d32';g.fillRect(x-46,y+h/2+6,92,34);
   g.fillStyle=g.strokeStyle;g.font='bold 23px system-ui';g.textAlign='center';g.fillText(team,x,y+h/2+31);
+ }
+ const angle=report.secondary?.findLast(q=>q[0]<=t);
+ if(angle && t-angle[0]<.19){
+  const [,x,y,w,h]=angle;
+  g.save();g.strokeStyle='#7efcd7';g.lineWidth=4;
+  g.strokeRect(x-w/2,y-h/2,w,h);
+  g.fillStyle='#061d32';g.fillRect(x-91,y-h/2-34,182,32);
+  g.font='bold 21px system-ui';g.textAlign='center';g.fillStyle='#7efcd7';
+  g.fillText(team+' · View 2',x,y-h/2-10);g.restore();
  }
  let made=0,shots=0,finished=0;
  for(const [peak,x,y,v,G,launch,end,ok,weak,inferred] of events){
@@ -233,7 +245,7 @@ function listReports(){
  if(!saved.length)return;
  const title=document.createElement('strong');title.textContent='Recent reports on this browser';box.append(title);
  for(const r of saved){
-  const btn=document.createElement('button');btn.textContent='Team '+r.team+' · '+r.key+(r.tracker>=3?'':' · Earlier tracker');
+  const btn=document.createElement('button');btn.textContent='Team '+r.team+' · '+r.key+(r.tracker>=4?'':' · Earlier tracker');
   btn.onclick=()=>{msg('');$('url').value='https://youtu.be/'+r.key;$('team').value=r.team;activeJob='';showReport(r,null)};
   box.append(btn)
  }

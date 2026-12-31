@@ -232,3 +232,38 @@ def recover(d,path,teams,color,rim):
   gaps.extend(bridge)
  p=np.vstack([path,gaps]) if gaps else path
  return p[np.unique(p[:,0],return_index=True)[1]]
+
+def burst_context(d,path,rim,arcs,color,events):
+ """Recover a missing flight only between similar, already attributed flights."""
+ if len(events)<3 or len(d.get('partners',[]))!=2:return events
+ tracks=[(path,d['confirmed']),*d['partners']]
+ groups=[events]
+ for j,(p,confirmed) in enumerate(tracks[1:],1):
+  other=dict(d,confirmed=confirmed,partners=tracks[:j]+tracks[j+1:])
+  groups.append(attribute(other,p,rim,arcs,color))
+ claimed={tuple(e[:5]) for group in groups for e in group}
+ samples=[np.array(group) for group in groups]
+ hx,hy,hw=rim
+ extra=[]
+ for t,x,y,v,g,q in arcs:
+  if (t,x,y,v,g) in claimed or q<.75 or y>=hy or not np.isfinite(q):continue
+  if np.min(abs(d['hubs'][:,0]-t))>.7:continue
+  dt=np.sqrt((hy-y)/(g*1.03))
+  end=x+v*(dt-.06*dt**2)
+  if abs(end-hx)>.94*hw:continue
+  def neighbors(a):
+   if not len(a):return []
+   diff=(a[:,:4]-[t,x,y,v])/[1.15,.42*hw,.37*hw,.85*hw]
+   return a[np.linalg.norm(diff,axis=1)<1,0]
+  hits=neighbors(samples[0])
+  if len(hits)<3 or min(hits)>=t or max(hits)<=t:continue
+  if any(len(neighbors(a)) for a in samples[1:]):continue
+  near=path[abs(path[:,0]-t+.59)<.43]
+  if not len(near):continue
+  tm,bx,by,w,h=near.T
+  rise=np.sqrt(np.maximum(.025,(by-h*.62-y)/g))
+  err=np.hypot((x-v*(rise+.06*rise**2)-bx)/np.maximum(hw*.48,w*.52),(tm-t+rise)/.2)
+  k=err.argmin()
+  if err[k]>1.65 or (bx[k]-hx)*np.sign(hx-960)<-.65*hw:continue
+  extra.append([t,x,y,v,g,t-rise[k],t+dt,int(abs(end-hx)<hw*.405),1,q,1])
+ return sorted(events+extra,key=lambda e:e[0])

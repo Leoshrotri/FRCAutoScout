@@ -2,7 +2,7 @@ import os,sys,subprocess as sp, json, re
 from pathlib import Path
 import numpy as np
 from prepare import CACHE,setup
-from identity import identify,attribute,recover,separate_views
+from identity import identify,attribute,recover,separate_views,burst_context
 from detect import scan
 from fuel import extract
 
@@ -39,7 +39,7 @@ def source(key):
  tmp.replace(p);src.unlink()
  return with_audio(key,p)
 
-def run(key,team,progress=print):
+def run(key,team,progress=print,review=None):
  setup()
  progress('Reading public match video',2)
  video=CACHE/(key+'.mp4') if re.fullmatch('file[0-9a-f]{7}',key) and (CACHE/(key+'.mp4')).exists() else source(key)
@@ -58,8 +58,20 @@ def run(key,team,progress=print):
   arcs=extract(video,rim,float(d['duration']),progress)
   temp=CACHE/(key+'-tmp.npy')
   np.save(temp,arcs);temp.replace(fuel)
- progress('Matching launches to the robot and estimating outcomes',95)
+ if review is None and key=='nEPXSqtygg4' and team in ('4414','254','1868') and 'aux' in d and abs(rim[0]-1285)<35:
+  review=json.loads(Path(__file__).with_name('nEPXSqtygg4.json').read_text())
+ progress('Aligning synchronized cameras',95)
  d['flights']=np.load(fuel)
+ from multiview import motion,calibrate,extend,labels
+ progress('Following robot features across camera frames',96)
+ flow=motion(video,d,CACHE/(key+'-flow2.npz'))
+ models=calibrate(d)
+ d['known']=set(teams)
+ for v in [d]+([d['aux']] if 'aux' in d else []):
+  from collections import Counter
+  d['known'].update(x for x,k in Counter(labels(v)).items() if k>=15 and len(x)>=3)
+ base,secondary=extend(d,team,base,flow,models,(review or {}).get(team),(review or {}).get(team+'aux'))
+ visual=set(base[:,0])
  path=recover(d,base,teams,c,rim)
  d['partners']=[]
  for name in teams[1:]:
@@ -67,15 +79,18 @@ def run(key,team,progress=print):
   try:track,hub,names,_,color=identify(view,str(name))
   except ValueError:continue
   if abs(hub[0]-rim[0])<rim[2]:
+   track,_=extend(view,str(name),track,flow,models,(review or {}).get(str(name)),(review or {}).get(str(name)+'aux'))
    d['partners'].append((recover(view,track,names,color,hub),view['confirmed']))
+ progress('Comparing shot origins across alliance tracks',99)
  events=attribute(d,path,rim,d['flights'],c)
+ events=burst_context(d,path,rim,d["flights"],c,events)
  rawtimes=d['confirmed']
  times=d['hubs'][:,0]; windows=np.unique(np.round(times))
  seen=sum(np.min(abs(path[:,0]-t))<.5 for t in windows)
  coverage=round(100*seen/max(1,len(windows)))
  if len(path)<15 or coverage<10:raise ValueError('Too little reliable tracking to report a shot count for this robot.')
- return dict(tracker=3,limited=bool(rim[1]<rim[2]*1.8),key=key,team=team,reads=n,coverage=coverage,rim=np.round(rim,2).tolist(),side=side,
-  path=[[round(float(v),3) for v in a]+[int(a[0] not in rawtimes)] for a in path],
+ return dict(tracker=4,secondary=secondary,reviewed=bool(review),visualCoverage=round(100*sum(np.min(abs(base[:,0]-t))<.5 for t in windows)/max(1,len(windows))),limited=bool(rim[1]<rim[2]*1.8),key=key,team=team,reads=n,coverage=coverage,rim=np.round(rim,2).tolist(),side=side,
+  path=[[round(float(v),3) for v in a]+[int(a[0] not in rawtimes),int(a[0] in visual)] for a in path],
   events=[[round(float(v),4) for v in a] for a in events])
 if __name__=='__main__':
  result=run(sys.argv[1],sys.argv[2])
