@@ -118,9 +118,66 @@ def review(up,down):
   stats.append([a,len(z),len(matches),ok])
  return sorted(events),stats
 
+def hidden_volleys(up,down):
+ # The far-side dump is visible in the inset but its rise is behind the hub.
+ # At 101s the near-side release is beyond the edge. 2046's simultaneous
+ # far stream has much less lateral speed and must not enter this assignment.
+ events=[];stats=[]
+ for start,end,lo,hi,kind in [(44,45.75,-110,110,'behind hub'),(101.55,102.9,435,700,'right edge')]:
+  returns=down[(down[:,0]>=start)&(down[:,0]<end)&(down[:,2]>lo)&(down[:,2]<hi)]
+  rises=up[(up[:,0]>100.75)&(up[:,0]<102.1)&(up[:,1]>1890)&(up[:,2]<-390)] if kind=='right edge' else []
+  paired={};used=set()
+  if len(rises) and len(returns):
+   # Compare predicted and observed arrival time and lateral velocity.
+   dt=returns[None,:,0]-rises[:,None,0]
+   cost=np.hypot((dt-.8)/.14,(returns[None,:,2]+rises[:,None,2])/105)
+   ii,jj=linear_sum_assignment(cost)
+   for i,j in zip(ii,jj):
+    if cost[i,j]<2:
+     paired[j]=i;used.add(i)
+  batch=[]
+  for j,(t,x,v,vy,g,n) in enumerate(returns):
+   # Reverse the descent track to estimate the hidden peak.
+   g=np.clip(g,560,950)
+   finish=t+37/(-vy)
+   touchdown=x-v*(finish-t)
+   if j in paired:
+    t0,x0=rises[paired[j],:2]
+    peak=(t0+finish)/2
+    speed=(touchdown-x0)/(finish-t0)
+    g=np.clip((g+rises[paired[j],4])/2,600,1100)
+   else:
+    peak=t+vy/(2*g)
+    speed=-v
+   d=finish-peak
+   y=263-g*d*d*(1+.028*d)
+   x0=touchdown-speed*d*(1-.06*d)
+   release=peak-np.sqrt(max(.025,((335 if kind=='behind hub' else 445)-y)/g))
+   batch.append([peak,x0,y,speed,g,release,finish,int(abs(touchdown-1457)<70),1,n,1,int(j in paired),kind,'paired' if j in paired else 'descent'])
+  for i,(t,x,v,vy,g,n) in enumerate(rises):
+   if i in used:continue
+   peak=t-vy/(2*g);y=275-vy**2/(4*g)
+   finish=peak+np.sqrt(max(.025,(263-y)/g))
+   x0=x+v*(peak-t)*(1+.06*(peak-t))
+   d=finish-peak
+   release=peak-np.sqrt(max(.025,(445-y)/g))
+   batch.append([peak,x0,y,v,g,release,finish,int(abs(x0+v*d*(1-.06*d)-1457)<70),1,n,1,0,kind,'rise'])
+  if batch:stats.append([min(q[5] for q in batch),len(batch),len(paired),sum(q[7] for q in batch)])
+  events.extend(batch)
+ return events,stats
+
 def annotate(report,up,down):
  events,stats=review(up,down)
- report.update(events=np.round(events,4).tolist(),reviewed=True,dumpReview=True,waves=stats)
+ hidden,runs=hidden_volleys(up,down)
+ for row in events:
+  row.extend(['right edge' if 156<row[0]<159 else '', 'paired' if row[11] else 'rise'])
+ rows=[np.round(q[:12],4).tolist()+q[12:] for q in sorted(events+hidden)]
+ report.update(events=rows,reviewed=True,dumpReview=True,waves=sorted(stats+runs))
+ # Manually sampled positions in the synchronized close-up, not the wide shot.
+ report['secondary']=[]
+ for t0,t1,x0,x1,y,w,h in [(43,45,1510,1470,893,120,72),(100,102,1650,1595,948,215,132)]:
+  for t in np.arange(t0,t1+.01,.125):
+   report['secondary'].append([float(t),round(x0+(x1-x0)*(t-t0)/(t1-t0)),y,w,h])
  # Fill only inspected gaps. The release around 157s is outside the wide frame.
  p={row[0]:row for row in report['path']}
  for start,end,x,y in [(50,51.6,1790,596),(60,61.5,1795,610),(142,143.5,1835,550),(169,169.5,1850,590)]:
