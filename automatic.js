@@ -60,6 +60,7 @@ async function automatic(key,teamNumber,file=null){
 }
 function showReport(data,file){
  report=data;
+ document.querySelector('#analysis .tag').textContent=data.dumpReview?'Einstein · Match 7 · Reviewed volleys':'Automatic estimate';
  const {key,team,path,reads,events,coverage}=data,n=events.length,scored=events.filter(q=>q[7]).length;
  $('analysis').hidden=false;$('autoName').textContent='Team '+team;
  $('original').hidden=!!file; $('original').href='https://www.youtube.com/watch?v='+key;
@@ -73,6 +74,11 @@ function showReport(data,file){
  }
  if(data.limited)$('warning').textContent+=' High hub position. The top of some flights may be hidden.';
  $('evidence').textContent=reads+' corroborated track reads · '+(data.tracker>=3?events.filter(q=>q[10]).length+' attempts with inferred identity (dashed) · ':'Earlier tracker · ')+events.filter(q=>q[8]).length+' uncertain attempts · '+data.side+' hub · '+n+' estimated attempts';
+ if(data.dumpReview){
+  const paired=events.filter(q=>q[11]).length;
+  $('warning').textContent='Partial scouting estimate. Manually reviewed release windows isolate red 2910. The shooter is off camera near 2:37, so that run is inferred. The final score confirms 707 red fuel across all three robots.';
+  $('evidence').textContent=paired+' flight estimates pair a rise with a descent. '+(n-paired)+' project the outcome from the rise alone. All paths are estimates. Select a run to review it at half speed.';
+ }
  const runs=[];
  for(const a of events){
   let group=runs.at(-1);
@@ -158,7 +164,7 @@ for(let [id,dir] of [['backShot',-1],['nextShot',1]])$(id).onclick=()=>{
  if(next)replay.currentTime=next[0];
 };
 $('saveAuto').onclick=()=>{
- const rows=['video_id,team,release_seconds,peak_seconds,rim_seconds,estimated_in,uncertain,inferred_identity',...report.events.map(q=>[report.key,report.team,...[q[5],q[0],q[6],q[7],q[8],q[10]??""]].join(','))];
+ const rows=['video_id,team,release_seconds,peak_seconds,rim_seconds,estimated_in,uncertain,inferred_identity,paired_descent',...report.events.map(q=>[report.key,report.team,...[q[5],q[0],q[6],q[7],q[8],q[10]??"",q[11]??""]].join(','))];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='team-'+report.team+'-auto.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 
@@ -254,3 +260,17 @@ function listReports(){
  box.append(clear);
 }
 listReports();
+
+async function einsteinReview(){
+ if(location.hash!=='#einstein-2910')return;
+ try{
+  const response=await fetch('./auto/einstein2910.json');
+  if(!response.ok)throw Error();
+  const data=await response.json();
+  if(report||location.hash!=='#einstein-2910')return;
+  $('url').value='https://youtu.be/'+data.key;
+  $('team').value=data.team;
+  showReport(data,null);
+ }catch{msg('Could not load the reviewed Einstein report. Refresh to retry.')}
+}
+if(usingCloud)einsteinReview();
