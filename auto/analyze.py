@@ -2,7 +2,7 @@ import os,sys,subprocess as sp, json, re
 from pathlib import Path
 import numpy as np
 from prepare import CACHE,setup
-from identity import identify,attribute,recover
+from identity import identify,attribute,recover,separate_views
 from detect import scan
 from fuel import extract
 
@@ -50,22 +50,31 @@ def run(key,team,progress=print):
   np.savez_compressed(temp,**raw);temp.replace(data)
  with np.load(data) as f:d=dict(f)
  progress('Checking team identity and alliance partners',61)
+ separate_views(d)
  base,rim,teams,n,c=identify(d,team)
- path=recover(d,base,teams,c,rim)
  side='left' if rim[0]<960 else 'right'
- fuel=CACHE/(key+'-v2-'+side+'.npy')
+ fuel=CACHE/(key+'-v3-'+side+'.npy')
  if not fuel.exists():
   arcs=extract(video,rim,float(d['duration']),progress)
   temp=CACHE/(key+'-tmp.npy')
   np.save(temp,arcs);temp.replace(fuel)
  progress('Matching launches to the robot and estimating outcomes',95)
- events=attribute(d,path,rim,np.load(fuel),c)
- rawtimes=set(base[:,0])
+ d['flights']=np.load(fuel)
+ path=recover(d,base,teams,c,rim)
+ d['partners']=[]
+ for name in teams[1:]:
+  view=d.copy()
+  try:track,hub,names,_,color=identify(view,str(name))
+  except ValueError:continue
+  if abs(hub[0]-rim[0])<rim[2]:
+   d['partners'].append((recover(view,track,names,color,hub),view['confirmed']))
+ events=attribute(d,path,rim,d['flights'],c)
+ rawtimes=d['confirmed']
  times=d['hubs'][:,0]; windows=np.unique(np.round(times))
  seen=sum(np.min(abs(path[:,0]-t))<.5 for t in windows)
  coverage=round(100*seen/max(1,len(windows)))
  if len(path)<15 or coverage<10:raise ValueError('Too little reliable tracking to report a shot count for this robot.')
- return dict(limited=bool(rim[1]<rim[2]*1.8),key=key,team=team,reads=n,coverage=coverage,rim=np.round(rim,2).tolist(),side=side,
+ return dict(tracker=3,limited=bool(rim[1]<rim[2]*1.8),key=key,team=team,reads=n,coverage=coverage,rim=np.round(rim,2).tolist(),side=side,
   path=[[round(float(v),3) for v in a]+[int(a[0] not in rawtimes)] for a in path],
   events=[[round(float(v),4) for v in a] for a in events])
 if __name__=='__main__':

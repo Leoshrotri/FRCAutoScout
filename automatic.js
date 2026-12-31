@@ -69,7 +69,7 @@ function showReport(data,file){
  (coverage<70||reads<12?'Low confidence. ':'Partial estimate. ')+
  'Counts cover detected flights only. Missing stretches and overlapping shots may change the result.';
  if(data.limited)$('warning').textContent+=' High hub position. The top of some flights may be hidden.';
- $('evidence').textContent=reads+' matching bumper reads · '+events.filter(q=>q[8]).length+' uncertain attempts · '+data.side+' hub · '+n+' estimated attempts';
+ $('evidence').textContent=reads+' corroborated track reads · '+(data.tracker>=3?events.filter(q=>q[10]).length+' attempts with inferred identity (dashed) · ':'Earlier tracker · ')+events.filter(q=>q[8]).length+' uncertain attempts · '+data.side+' hub · '+n+' estimated attempts';
  const runs=[];
  for(const a of events){
   let group=runs.at(-1);
@@ -86,7 +86,7 @@ function showReport(data,file){
  replay.onloadedmetadata=()=>{
   overlay.height=Math.round(1920*replay.videoHeight/replay.videoWidth);
   $('timeline').max=replay.duration;
-  replay.currentTime=Math.max(0,(events[0]?.[0]??path[0][0]));
+  replay.currentTime=0;
   $('autoSpeed').value='1';replay.playbackRate=1;
  };
  loadReplay(data,file,activeJob);
@@ -117,7 +117,7 @@ function drawAuto(){
   g.fillStyle=g.strokeStyle;g.font='bold 23px system-ui';g.textAlign='center';g.fillText(team,x,y+h/2+31);
  }
  let made=0,shots=0,finished=0;
- for(const [peak,x,y,v,G,launch,end,ok,weak] of events){
+ for(const [peak,x,y,v,G,launch,end,ok,weak,inferred] of events){
   if(t<launch)continue;
   shots++;if(t>=end){made+=ok;finished++}
   if(t>end+.23)continue;
@@ -126,7 +126,8 @@ function drawAuto(){
   g.lineWidth=3.5;g.strokeStyle=color;g.beginPath();
   const pos=z=>[x+v*(z-.06*z*z),y+G*(1+.028*z)*z*z];
   for(let z=Math.max(launch-peak,d-.24);z<d;z+=.012)g.lineTo(...pos(z));
-  g.stroke();g.beginPath();g.arc(...pos(d),12,0,Math.PI*2);g.stroke();
+  if(inferred)g.setLineDash([8,5]);
+  g.stroke();g.setLineDash([]);g.beginPath();g.arc(...pos(d),12,0,Math.PI*2);g.stroke();
  }
  $('at').textContent=format(t);$('timeline').value=t;
  $('liveTotals').textContent=shots+' shots · '+made+' in · '+pct(made,finished)+(found?'':' · No robot lock');
@@ -145,7 +146,7 @@ for(let [id,dir] of [['backShot',-1],['nextShot',1]])$(id).onclick=()=>{
  if(next)replay.currentTime=next[0];
 };
 $('saveAuto').onclick=()=>{
- const rows=['video_id,team,release_seconds,peak_seconds,rim_seconds,estimated_in,uncertain',...report.events.map(q=>[report.key,report.team,...[q[5],q[0],q[6],q[7],q[8]]].join(','))];
+ const rows=['video_id,team,release_seconds,peak_seconds,rim_seconds,estimated_in,uncertain,inferred_identity',...report.events.map(q=>[report.key,report.team,...[q[5],q[0],q[6],q[7],q[8],q[10]??""]].join(','))];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='team-'+report.team+'-auto.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 
@@ -232,7 +233,7 @@ function listReports(){
  if(!saved.length)return;
  const title=document.createElement('strong');title.textContent='Recent reports on this browser';box.append(title);
  for(const r of saved){
-  const btn=document.createElement('button');btn.textContent='Team '+r.team+' · '+r.key;
+  const btn=document.createElement('button');btn.textContent='Team '+r.team+' · '+r.key+(r.tracker>=3?'':' · Earlier tracker');
   btn.onclick=()=>{msg('');$('url').value='https://youtu.be/'+r.key;$('team').value=r.team;activeJob='';showReport(r,null)};
   box.append(btn)
  }

@@ -5,8 +5,11 @@ import subprocess as sp
 def arcs(images,offset,rim,side):
  # Canonical field pixels at hub width 112, hub centered at (450,240).
  f=np.array(images)
- bg=np.percentile(f[::6],25,axis=0).astype('float32')
- f=np.stack([cv.GaussianBlur(np.clip((a.astype('float32')-bg-10)/75,0,1),(13,13),2.7)[::3,::3] for a in f])
+ # A flight must move relative to the same pixels four frames away.
+ # Use both directions so a following ball does not erase the first.
+ k=np.arange(len(f))
+ bg=np.minimum(f[np.maximum(k-4,0)],f[np.minimum(k+4,len(f)-1)])
+ f=np.stack([cv.GaussianBlur(np.clip((a.astype('float32')-back-10)/75,0,1),(13,13),2.7)[::3,::3] for a,back in zip(f,bg)])
  # Examine possible peaks in the upper part of the flight.
  region=f[:,10:69,20:219]
  ti,yi,xi=np.where((region==maximum_filter(region,(1,3,3)))&(region>.09))
@@ -35,7 +38,7 @@ def arcs(images,offset,rim,side):
   ok=(t>=0)&(t<len(f))&(x>=0)&(x<f.shape[2])&(y<106)&((tt<0)|(y<79))
   t,x,y=t[ok],x[ok],y[ok]
   p=f[t,y,x];score=p.sum()*2/max(len(p)*2,41)**.67
-  if score<.48 or sum(p>.09)<8:continue
+  if score<.48 or sum(p>.09)<8 or sum((p>.09)&(t<a-2))<3 or sum((p>.09)&(t>a+2))<2:continue
   for u,v,w in zip(t,y,x):f[u,v-3:v+4,max(0,w-3):w+4]=0
   hx,hy,hw=rim;scale=hw/112
   res.append([offset+a/30,hx+(b*3-450)*scale*side,hy+(c*3-240)*scale,dx[i]*scale*side,435*scale,score])
