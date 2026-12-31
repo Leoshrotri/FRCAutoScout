@@ -183,7 +183,18 @@ def annotate(report,up,down):
  for start,end,x,y in [(50,51.6,1790,596),(60,61.5,1795,610),(142,143.5,1835,550),(169,169.5,1850,590)]:
   for t in np.arange(start,end,.125):
    if min(abs(t-k) for k in p)>.09:p[t]=[t,x,y,145,116,1,1]
+ # A lower-camera sighting contradicts the wide tracker on the other end.
+ # Mark inferred locations separately and exclude them from coverage.
+ p={t:row for t,row in p.items() if not 94.7<t<104.7}
  report['path']=[p[t] for t in sorted(p)]
+ report['positionHints']=[
+  [8,1088,541,'start'],[38,1590,613,'near rail'],[39,1460,614,'near rail'],
+  [43,1470,330,'behind hub'],[45,1470,330,'behind hub'],
+  [95,1919,480,'right edge'],[98,1919,490,'right edge'],
+  [100,1919,505,'right edge'],[102.5,1919,510,'right edge'],[104.5,1790,580,'near rail'],
+  [148,1919,520,'right edge'],[150,1919,550,'right edge'],
+  [154,1919,535,'right edge'],[158,1919,570,'right edge'],[158.6,1830,600,'near rail'],
+  [170,1919,605,'near rail'],[172,1919,605,'near rail']]
  report['coverage']=round(100*sum(min(abs(t-k) for k in p)<.5 for t in range(215))/215)
  return report
 

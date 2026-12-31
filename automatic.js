@@ -58,8 +58,15 @@ async function automatic(key,teamNumber,file=null){
   poll();
  }catch(e){fail(new Error(usingCloud?'Could not reach the cloud engine. Try again later.':'Start FRCAutoScout on this computer and open the local site to analyze a match.'))}
 }
+let displayPath=[];
+function pathWithHints(data){
+ const hints=(data.positionHints||[]).map(([time,x,y,label])=>[time,x,y,120,105,1,0,label]);
+ return [...data.path,...hints].sort((a,b)=>a[0]-b[0]);
+}
 function showReport(data,file){
  report=data;
+ // Use display-only hints. No interpolated position can manufacture an attempt.
+ displayPath=pathWithHints(data);
  document.querySelector('#analysis .tag').textContent=data.dumpReview?'Einstein · Match 7 · Reviewed volleys':'Automatic estimate';
  const {key,team,path,reads,events,coverage}=data,n=events.length,scored=events.filter(q=>q[7]).length;
  $('analysis').hidden=false;$('autoName').textContent='Team '+team;
@@ -76,7 +83,7 @@ function showReport(data,file){
  $('evidence').textContent=reads+' corroborated track reads · '+(data.tracker>=3?events.filter(q=>q[10]).length+' attempts with inferred identity (dashed) · ':'Earlier tracker · ')+events.filter(q=>q[8]).length+' uncertain attempts · '+data.side+' hub · '+n+' estimated attempts';
  if(data.dumpReview){
   const paired=events.filter(q=>q[11]).length,down=events.filter(q=>q[13]==='descent').length;
-  $('warning').textContent='Partial scouting estimate. Manually reviewed release windows isolate red 2910. Inferred runs use the close-up camera or flight direction when the wide view loses 2910. The final score confirms 707 red fuel across all three robots.';
+  $('warning').textContent='Partial scouting estimate. Manually reviewed release windows isolate red 2910. Inferred runs use the close-up camera or flight direction when the wide view loses 2910. Dashed zones estimate position between sightings and do not increase measured coverage. The final score confirms 707 red fuel across all three robots.';
   $('evidence').textContent=paired+' flight estimates pair a rise with a descent. '+down+' use the descent alone. '+(n-paired-down)+' project the outcome from the rise alone. All paths are estimates. Select a run to review it at half speed.';
  }
  const runs=[];
@@ -110,13 +117,28 @@ function showReport(data,file){
 }
 function drawAuto(){
  if(!report)return;
- const t=replay.currentTime,g=brush,{team,path,rim,events}=report;
+ const t=replay.currentTime,g=brush,path=displayPath,{team,rim,events}=report;
  g.clearRect(0,0,1920,overlay.height);
  let k=path.findIndex(q=>q[0]>t);
  const a=path[k<0?path.length-1:k-1],b=path[k];
  let found=false;
  const hidden=events.find(q=>q[12] && t>=q[5] && t<=q[6]);
- if(!hidden && a && t-a[0]<.34){
+ const gap=a&&b?b[0]-a[0]:0;
+ const estimate=a&&b&&(gap>.39||a[7]||b[7]||hidden);
+ let status='';
+ if(estimate){
+  const u=(t-a[0])/gap;
+  const x=a[1]+u*(b[1]-a[1]),y=a[2]+u*(b[2]-a[2]);
+  const zone=hidden?.[12]||(u<.5?a[7]:b[7])||'between sightings';
+  const spread=Math.min(300,Math.max(55,Math.min(t-a[0],b[0]-t)*150));
+  g.save();g.strokeStyle='#ffdc76';g.fillStyle='rgba(255,215,95,.12)';
+  g.lineWidth=4;g.setLineDash([12,9]);g.beginPath();
+  g.ellipse(x,y,spread,spread*.56,0,0,2*Math.PI);g.fill();g.stroke();
+  g.setLineDash([]);g.fillStyle='#061d32';const labelX=Math.min(1790,Math.max(130,x));
+  g.fillRect(labelX-122,y-78,244,36);g.fillStyle='#ffdc76';g.font='bold 23px system-ui';g.textAlign='center';
+  g.fillText(team+' · Estimated',labelX,y-52);g.restore();
+  status=' · Estimated · '+zone;
+ }else if(a && t-a[0]<.34){
   const [start,X,Y,w,h,recovered]=a;
   const f=b&&b[0]-start<.39?(t-start)/(b[0]-start):0;
   let x=X+(f?f*(b[1]-X):0),y=Y+(f?f*(b[2]-Y):0);
@@ -149,7 +171,7 @@ function drawAuto(){
   g.stroke();g.setLineDash([]);g.beginPath();g.arc(...pos(d),12,0,Math.PI*2);g.stroke();
  }
  $('at').textContent=format(t);$('timeline').value=t;
- $('liveTotals').textContent=shots+' shots · '+made+' in · '+pct(made,finished)+(hidden?' · Inferred · '+hidden[12]:found?'':' · No robot lock');
+ $('liveTotals').textContent=shots+' shots · '+made+' in · '+pct(made,finished)+(status||(found?'':' · Outside tracked interval'));
 }
 replay.onseeked=replay.ontimeupdate=drawAuto;
 function loop(){drawAuto();if(!replay.paused)requestAnimationFrame(loop)}
