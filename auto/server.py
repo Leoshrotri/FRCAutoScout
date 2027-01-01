@@ -116,7 +116,7 @@ class App(BaseHTTPRequestHandler):
    if not q:return self.send(404,{})
    p=CACHE/(q['key']+'.mp4')
   elif CLOUD:return self.send(404,{})
-  elif re.fullmatch(r'mirage-comparison\.html|index\.html|scout\.js|automatic\.js|q(12|25|47)\.jpg|Mirage-Q(12|25|47)\.(html|mp4)',name):p=ROOT/name
+  elif re.fullmatch(r'mirage-context\.csv|mirage-comparison\.html|index\.html|scout\.js|automatic\.js|q(12|25|47)\.jpg|Mirage-Q(12|25|47)\.(html|mp4)',name):p=ROOT/name
   else:return self.send(404,{})
   if not p.is_file():return self.send(404,{})
   size=p.stat().st_size
@@ -125,7 +125,7 @@ class App(BaseHTTPRequestHandler):
   stop=min(size,int(match[2])+1) if match and match[2] else size
   if start>=stop:return self.send(416,{})
   self.send_response(206 if match else 200)
-  self.send_header('Content-Type',{'.mp4':'video/mp4','.js':'text/javascript','.html':'text/html; charset=utf-8','.jpg':'image/jpeg'}[p.suffix])
+  self.send_header('Content-Type',{'.csv':'text/csv','.mp4':'video/mp4','.js':'text/javascript','.html':'text/html; charset=utf-8','.jpg':'image/jpeg'}[p.suffix])
   self.send_header('Accept-Ranges','bytes')
   self.send_header('Content-Length',str(stop-start))
   if match:self.send_header('Content-Range',f'bytes {start}-{stop-1}/{size}')

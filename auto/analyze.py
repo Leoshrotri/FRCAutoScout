@@ -51,15 +51,18 @@ def run(key,team,progress=print,review=None):
  with np.load(data) as f:d=dict(f)
  progress('Checking team identity and alliance partners',61)
  separate_views(d)
+ from matchinfo import lookup
+ from memory import register,build,combine
+ from context import decide,audit
+ info=lookup(key,CACHE)
+ register(d,team,info)
  base,rim,teams,n,c=identify(d,team)
  side='left' if rim[0]<960 else 'right'
- fuel=CACHE/(key+'-v3-'+side+'.npy')
+ fuel=CACHE/(key+'-v4-'+side+'.npy')
  if not fuel.exists():
   arcs=extract(video,rim,float(d['duration']),progress)
   temp=CACHE/(key+'-tmp.npy')
   np.save(temp,arcs);temp.replace(fuel)
- if review is None and key=='nEPXSqtygg4' and team in ('4414','254','1868') and 'aux' in d and abs(rim[0]-1285)<35:
-  review=json.loads(Path(__file__).with_name('nEPXSqtygg4.json').read_text())
  progress('Aligning synchronized cameras',95)
  d['flights']=np.load(fuel)
  from multiview import motion,calibrate,extend,labels
@@ -71,6 +74,10 @@ def run(key,team,progress=print,review=None):
   from collections import Counter
   d['known'].update(x for x,k in Counter(labels(v)).items() if k>=15 and len(x)>=3)
  base,secondary=extend(d,team,base,flow,models,(review or {}).get(team),(review or {}).get(team+'aux'))
+ if not review:
+  progress('Learning robot appearances across the match',97)
+  build(d,flow,team,c,teams)
+  base=combine(d,base,team,rim)
  visual=set(base[:,0])
  path=recover(d,base,teams,c,rim)
  d['partners']=[]
@@ -84,6 +91,8 @@ def run(key,team,progress=print,review=None):
  progress('Comparing shot origins across alliance tracks',99)
  events=attribute(d,path,rim,d['flights'],c)
  events=burst_context(d,path,rim,d["flights"],c,events)
+ if not review:
+  events,excluded=decide(d,team,path,rim,c,events)
  rawtimes=d['confirmed']
  times=d['hubs'][:,0]; windows=np.unique(np.round(times))
  seen=sum(np.min(abs(path[:,0]-t))<.5 for t in windows)
@@ -91,7 +100,9 @@ def run(key,team,progress=print,review=None):
  if len(path)<15 or coverage<10:raise ValueError('Too little reliable tracking to report a shot count for this robot.')
  report=dict(tracker=4,secondary=secondary,reviewed=bool(review),visualCoverage=round(100*sum(np.min(abs(base[:,0]-t))<.5 for t in windows)/max(1,len(windows))),limited=bool(rim[1]<rim[2]*1.8),key=key,team=team,reads=n,coverage=coverage,rim=np.round(rim,2).tolist(),side=side,
   path=[[round(float(v),3) for v in a]+[int(a[0] not in rawtimes),int(a[0] in visual)] for a in path],
-  events=[[round(float(v),4) for v in a] for a in events])
+  events=events if not review else [[round(float(v),4) for v in a] for a in events])
+ if not review:
+  report.update(tracker=5,otherFlights=excluded)
  # High, large hubs in 60fps split broadcasts support separate flight legs.
  if not review and rim[2]>=150 and rim[1]<rim[2]*1.8:
   import cv2
@@ -110,6 +121,9 @@ def run(key,team,progress=print,review=None):
      if streams['events']:
       points=frame_points(video,rim,cache.with_suffix('.points.npz'))
       report.update(align_frames(streams,points,rim))
+ if not review:
+  progress('Checking unresolved volleys and alliance totals',99)
+  audit(report,info,c,d['memory'])
  return report
 if __name__=='__main__':
  result=run(sys.argv[1],sys.argv[2])

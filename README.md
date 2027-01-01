@@ -21,9 +21,15 @@ This service listens only on 127.0.0.1 port 8765. It processes one job at a time
 
 ## Scope of automatic results
 
-Designed for a fixed wide field view of 2026 REBUILT. Camera cuts, low resolution, unexpected frame layouts, overlapping partners, concealed bumpers, dumpers and a blocked view of the hub can all cause significant errors. Use the coverage and bumper read counts to decide whether to inspect the replay. Coverage measures time with a track and cannot certify identity. Missing intervals are not counted. The model may decline a clip with too few clear reads.
+Designed for a fixed wide field view of 2026 REBUILT. Camera cuts, low resolution, unexpected frame layouts, overlapping partners, concealed bumpers, dumpers and a blocked view of the hub can all cause significant errors. Use the coverage and bumper read counts to decide whether to inspect the replay. Coverage measures time with a track and cannot certify identity. Some hidden launches can be inferred when surrounding detections or partner positions support the same origin. The model may decline a clip with too few clear reads.
 
-The estimator fits parabolic curves to moving yellow regions. It tests the projected release against nearby robot tracks and uses the projected distance from the center of the hub to estimate a make. It cannot observe depth or sensor credit and does not check hub activity. The result is a shooting estimate, not an official score. The reviewed examples use additional human judgment and alliance score checks. A successful automatic run does not perform those checks.
+The engine fits parabolic curves to moving yellow regions before assigning them to a robot. It learns a separate appearance classifier per match from corroborated bumper reads, optical flow and nearby detections. It compares release locations with competing shooters and can revisit shots using evidence on both sides of a gap. It uses no ChatGPT account, external AI API or saved manual track in automatic mode. A learned match classifier and geometric rules still make identification mistakes. The alternate high-hub path can also use synchronized camera insets.
+
+The replay shows excluded flights, attribution evidence and links to inspect unresolved intervals. Accuracy excludes unclear outcomes. Projected crossings can be wrong because the camera cannot measure depth or verify sensor credit. The estimator does not model hub activity.
+
+For public YouTube qualification matches the engine tries to identify a 2026 event using the public video title and The Blue Alliance event list. It accepts match data only when the TBA page embeds the same video ID. A number missing from the roster can represent a substitute when the color agrees with a single suffixed roster slot and there are repeated visual reads. This is uncertain. Local uploads skip the lookup. The comparison between all candidate makes and official fuel points is a diagnostic only. It never allocates the difference to a robot.
+
+[Compare the three Mirage runs](mirage-comparison.html). Run `PYTHONPATH=auto python tests/mirage_benchmark.py` from the repository root to regenerate automatic outputs. Run `PYTHONPATH=auto python -m unittest discover -s tests` for the unit tests.
 
 ## Dependencies and credits
 

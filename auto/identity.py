@@ -39,8 +39,11 @@ def identify(d,team):
  read=(txt==team)&(scores>-4.0)
  sparse=read.sum()<12
  hints=(scores>-3.7)
- if read.sum()<3 or (sparse and max(scores)<-1.0) or hints.sum()<6 or np.ptp(r[hints,0])<.45:raise ValueError('Too few clear reads of that team number. Check the number and use a sharper wide view.')
+ from memory import seeds
+ pooled=seeds(d,team) if sparse else None
+ if pooled is None and (read.sum()<3 or (sparse and max(scores)<-1.0) or hints.sum()<6 or np.ptp(r[hints,0])<.45):raise ValueError('Too few clear reads of that team number. Check the number and use a sharper wide view.')
  anchors=corroborated(r,read&(scores>-2))
+ if pooled is not None:anchors|=pooled
  if anchors.sum()<3:raise ValueError('Could not confirm repeated bumper reads along the same track.')
  color=np.sign(r[anchors,6].sum())
  aux=d.get('aux')

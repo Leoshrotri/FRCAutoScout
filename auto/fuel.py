@@ -30,7 +30,7 @@ def arcs(images,offset,rim,side):
   quality=p.sum(1)*2/np.maximum(ok.sum(1)*2,41)**.67
   ix=np.where((quality>.43)&((p[:,:17]>.09).sum(1)>=4)&((p[:,19:]>.09).sum(1)>=3))[0]
   if len(ix):choices.extend(zip(quality[ix],sel[ix],np.full(len(ix),i)))
- res=[]
+ res=[];accepted=[]
  for _,k,i in sorted(choices,reverse=True):
   a,b,c=ti[k],xi[k],yi[k]
   if f[a,c,b]<.03:continue
@@ -39,7 +39,11 @@ def arcs(images,offset,rim,side):
   t,x,y=t[ok],x[ok],y[ok]
   p=f[t,y,x];score=p.sum()*2/max(len(p)*2,41)**.67
   if score<.48 or sum(p>.09)<8 or sum((p>.09)&(t<a-2))<3 or sum((p>.09)&(t>a+2))<2:continue
-  for u,v,w in zip(t,y,x):f[u,v-3:v+4,max(0,w-3):w+4]=0
+  # Separate tight streams while suppressing multiple fits to the same arc.
+  if any(abs(a-aa)<2.1 and abs(b-bb)<=2 and abs(c-cc)<=2 and abs(i-ii)<=3
+         for aa,bb,cc,ii in accepted):continue
+  accepted.append((a,b,c,i))
+  for u,v,w in zip(t,y,x):f[u,v-2:v+3,max(0,w-2):w+3]=0
   hx,hy,hw=rim;scale=hw/112
   res.append([offset+a/30,hx+(b*3-450)*scale*side,hy+(c*3-240)*scale,dx[i]*scale*side,435*scale,score])
  return res

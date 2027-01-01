@@ -84,7 +84,9 @@ function showReport(data,file){
  report=data;
  // Use display-only hints. No interpolated position can manufacture an attempt.
  displayPath=pathWithHints(data);
- alternatives.style.display=data.streamMode?'flex':'none';
+ alternatives.style.display=data.otherFlights?'flex':'none';
+ showOthers.checked=false;
+ $('reviewContext')?.remove();
  showOthers.checked=false;
  document.querySelector('#analysis .tag').textContent=data.dumpReview?'Einstein · Match 7 · Reviewed volleys':'Automatic estimate';
  const {key,team,path,reads,events,coverage}=data,n=events.length,scored=events.filter(q=>q[7]).length;
@@ -115,6 +117,36 @@ function showReport(data,file){
  if(unknown){
   $('warning').textContent=unknown+' unclear outcomes excluded from accuracy. Of '+(n-unknown)+' classified shots, '+scored+' likely went in and '+(n-unknown-scored)+' likely missed. '+events.filter(q=>q[15]==='projected').length+' outcomes rely on projected rim crossings. Numbers are estimates.';
   $('evidence').textContent='Solid circles follow detected centers. Dotted circles show a projected position. Blue means the outcome is unclear. '+$('evidence').textContent;
+ }
+ if(data.context){
+  const c=data.context;
+  const panel=document.createElement('div');
+  panel.id='reviewContext';
+  panel.style.cssText='padding:14px 18px;background:#e4edf7;color:#112943;border-radius:12px;margin:12px 0';
+  const line=(s)=>{const p=document.createElement('p');p.style.margin='6px 0';p.textContent=s;panel.append(p);return p};
+  const roles=c.roles;
+  if(!data.streamMode){
+   const indirect=(roles.corridor||0)+(roles.exclusion||0)+(roles.volley||0);
+   $('evidence').textContent=reads+' corroborated reads · '+(n-indirect)+' linked by appearance or position · '+indirect+' inferred from context. Rim crossings are projected. Dashed paths indicate uncertain identity.';
+   if(n)$('warning').textContent='Experimental estimate. '+unknown+' unclear outcomes excluded from accuracy. Robot coverage includes inferred positions. Overlapping streams can be missed or assigned to another robot.';
+   line('Inferred attempts · '+(roles.corridor||0)+' between sightings · '+(roles.exclusion||0)+' by partner elimination · '+(roles.volley||0)+' from nearby flights');
+  }
+  line('Appearance models with tracks · '+(Object.keys(c.tracked).join(', ')||'none'));
+  line('Hub check · '+c.candidateCount+' candidate flights · '+c.candidateIn+' likely in · '+c.ambiguous+' unclear outcomes · '+c.unresolved+' unresolved shooters');
+  if(c.official!=null){
+   const p=line(c.alliance.toUpperCase()+' · '+c.candidateIn+' projected makes vs '+c.official+' official fuel points ('+(c.difference>0?'+':'')+c.difference+'). ');
+   const a=document.createElement('a');a.textContent='View TBA breakdown ↗';a.href='https://www.thebluealliance.com/match/'+encodeURIComponent(c.match);a.target='_blank';a.rel='noopener';a.style.color='#094c63';p.append(a);
+   line('The camera estimate includes all candidate flights, even during inactive periods. This check flags gaps without changing team counts.');
+  }else line('No verified official score for this video.');
+  if(c.reviewWindows.length){
+   line('Review unresolved shooters at half speed');
+   for(const [start,end,count] of c.reviewWindows){
+    const btn=document.createElement('button');btn.textContent=format(start)+' · '+count+' flights';btn.style.margin='4px';
+    btn.onclick=()=>{showOthers.checked=true;replay.currentTime=Math.max(0,start-.6);replay.playbackRate=.5;$('autoSpeed').value='.5';replay.play();$('autoStage').scrollIntoView({block:'center'})};
+    panel.append(btn);
+   }
+  }
+  alternatives.after(panel);
  }
  const runs=[];
  for(const a of events){
@@ -167,7 +199,7 @@ function drawAuto(){
  let found=false;
  const hidden=events.find(q=>q[12] && t>=q[5] && t<=q[6]);
  const gap=a&&b?b[0]-a[0]:0;
- const estimate=a&&b&&(gap>.39||a[7]||b[7]||hidden);
+ const estimate=a&&b&&(gap>.39||a[7]||b[7]||hidden) && (!report.context||gap<3.5);
  let status='';
  if(estimate){
   const u=(t-a[0])/gap;
@@ -191,6 +223,7 @@ function drawAuto(){
   g.fillStyle='#061d32';g.fillRect(x-46,y+h/2+6,92,34);
   g.fillStyle=g.strokeStyle;g.font='bold 23px system-ui';g.textAlign='center';g.fillText(team,x,y+h/2+31);
  }
+ if(!found&&!estimate&&hidden)status=' · Inferred shot · '+hidden[12];
  const angle=report.secondary?.findLast(q=>q[0]<=t);
  if(angle && t-angle[0]<.19){
   const [,x,y,w,h]=angle;
