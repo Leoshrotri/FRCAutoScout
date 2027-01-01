@@ -56,3 +56,11 @@ The site is hosted on GitHub Pages. The Python service can run separately on Mod
 With a signed-in Modal CLI, run `modal deploy cloud.py` from the repository root and set `remoteEngine` in automatic.js to the returned HTTPS endpoint without a trailing slash. Verify a fresh clip with the hosted service before relying on it. Some YouTube videos may be blocked from datacenter networks. The worker keeps a temporary cache of video and detections. Session links expire when the container shuts down.
 
 The camera preflight samples up to twelve frames after the video is available. The analysis chooses a consistent hub position and pads missing pixels outside the frame. Padding preserves coordinates but cannot restore occluded shots. The projection model still assumes a wide broadcast camera.
+
+## Optional local multimodal review
+
+On Apple Silicon, use Python 3.11 in the engine environment and run `python auto/install_vision.py`. This creates an isolated MLX installation under the private cache and downloads [Qwen3-VL 4B Instruct, 4-bit](https://huggingface.co/mlx-community/Qwen3-VL-4B-Instruct-4bit) at a pinned revision. Allow about 5 GB of disk space. Subsequent analysis automatically uses the model locally. Set `FRC_VISION=0` when starting the engine to skip it. The GitHub Pages frontend and Modal worker do not run MLX.
+
+The engine selects up to 12 ambiguous streams, compares six time-ordered crops per stream, and asks the model what occupies the projected launch column. It can suggest previously detected flights near a supported volley. A clear partner conflict blocks a suggestion. The pink overlay is optional and the suggestions never change the main count or exported shot log. The labels can be wrong, especially with overlapping robots. The model runs offline with no paid inference service. The existing public video retrieval and match lookup still require network access.
+
+See the [four-match experiment](vision-review.html). To repeat the tracker, extra motion checks and vision preview comparison with the model installed, run `PYTHONPATH=auto python tests/vision_benchmark.py`. Cached votes are keyed by video content, clip plan, engine code and model version. The first experiment that asked the model to identify the shooter directly was rejected and is excluded from automatic analysis.

@@ -122,6 +122,8 @@ def run(key,team,progress=print,review=None):
       points=frame_points(video,rim,cache.with_suffix('.points.npz'))
       report.update(align_frames(streams,points,rim))
  if not review:
+  from vision import review as vision_review
+  vision_review(video,report,CACHE,progress)
   progress('Checking unresolved volleys and alliance totals',99)
   audit(report,info,c,d['memory'])
  return report

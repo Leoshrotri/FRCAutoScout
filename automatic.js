@@ -87,7 +87,6 @@ function showReport(data,file){
  alternatives.style.display=data.otherFlights?'flex':'none';
  showOthers.checked=false;
  $('reviewContext')?.remove();
- showOthers.checked=false;
  document.querySelector('#analysis .tag').textContent=data.dumpReview?'Einstein · Match 7 · Reviewed volleys':'Automatic estimate';
  const {key,team,path,reads,events,coverage}=data,n=events.length,scored=events.filter(q=>q[7]).length;
  $('analysis').hidden=false;$('autoName').textContent='Team '+team;
@@ -126,10 +125,10 @@ function showReport(data,file){
   const line=(s)=>{const p=document.createElement('p');p.style.margin='6px 0';p.textContent=s;panel.append(p);return p};
   const roles=c.roles;
   if(!data.streamMode){
-   const indirect=(roles.corridor||0)+(roles.exclusion||0)+(roles.volley||0);
+   const indirect=(roles.vision||0)+(roles.corridor||0)+(roles.exclusion||0)+(roles.volley||0);
    $('evidence').textContent=reads+' corroborated reads · '+(n-indirect)+' linked by appearance or position · '+indirect+' inferred from context. Rim crossings are projected. Dashed paths indicate uncertain identity.';
    if(n)$('warning').textContent='Experimental estimate. '+unknown+' unclear outcomes excluded from accuracy. Robot coverage includes inferred positions. Overlapping streams can be missed or assigned to another robot.';
-   line('Inferred attempts · '+(roles.corridor||0)+' between sightings · '+(roles.exclusion||0)+' by partner elimination · '+(roles.volley||0)+' from nearby flights');
+   line('Inferred attempts · '+(roles.corridor||0)+' between sightings · '+(roles.exclusion||0)+' by partner elimination · '+(roles.volley||0)+' from nearby flights · '+(roles.vision||0)+' vision-supported');
   }
   line('Appearance models with tracks · '+(Object.keys(c.tracked).join(', ')||'none'));
   line('Hub check · '+c.candidateCount+' candidate flights · '+c.candidateIn+' likely in · '+c.ambiguous+' unclear outcomes · '+c.unresolved+' unresolved shooters');
@@ -138,6 +137,31 @@ function showReport(data,file){
    const a=document.createElement('a');a.textContent='View TBA breakdown ↗';a.href='https://www.thebluealliance.com/match/'+encodeURIComponent(c.match);a.target='_blank';a.rel='noopener';a.style.color='#094c63';p.append(a);
    line('The camera estimate includes all candidate flights, even during inactive periods. This check flags gaps without changing team counts.');
   }else line('No verified official score for this video.');
+  if(data.vision){
+   const v=data.vision;
+   if(v.status)line(v.status);
+   else {
+    line(v.model+' · '+v.clips.length+' clips checked locally · '+v.added+' proposed attempts').style.fontWeight='bold';
+    line('Six frames per clip. The model checks the launch area. Suggestions can include partners and stay out of the main totals and CSV.');
+    if(v.added){
+     const preview=document.createElement('label');
+     const toggle=document.createElement('input');toggle.type='checkbox';toggle.id='previewVision';toggle.style.width='auto';
+     const extra=v.suggestions.filter(e=>e[7]===1).length;
+     const missing=v.suggestions.filter(e=>e[7]==null).length;
+     preview.append(toggle,' Highlight suggestions in pink · preview '+(n+v.added)+' attempts / '+(scored+extra)+' likely in / '+(unknown+missing)+' unclear');
+     preview.style.cssText='display:block;margin:10px 0';
+     toggle.onchange=drawAuto;panel.append(preview);
+    }
+    const labels={TOWER:'Hub',ROBOT:'Robot',EMPTY:'Open floor',UNCLEAR:'Unclear'};
+    for(const clip of v.clips){
+     const btn=document.createElement('button');
+     btn.textContent=format(clip.start)+' · '+labels[clip.label]+(clip.added?' +'+clip.added:clip.conflict?' · Check':'');
+     btn.style.margin='4px';
+     btn.onclick=()=>{if($('previewVision'))$('previewVision').checked=true;showOthers.checked=true;replay.currentTime=Math.max(0,clip.start-.65);replay.playbackRate=.5;$('autoSpeed').value='.5';replay.play();$('autoStage').scrollIntoView({block:'center'})};
+     panel.append(btn);
+    }
+   }
+  }
   if(c.reviewWindows.length){
    line('Review unresolved shooters at half speed');
    for(const [start,end,count] of c.reviewWindows){
@@ -240,6 +264,15 @@ function drawAuto(){
    const d=t-peak;
    g.strokeStyle=origin==='other'?'#dca2ff':'#bcc5d4';
    g.beginPath();g.arc(...(observedCenter(trace,t)||[x+v*(d-.06*d*d),y+G*(1+.028*d)*d*d]),14,0,Math.PI*2);g.stroke();
+  }
+  g.restore();
+ }
+ if($('previewVision')?.checked && report.vision?.suggestions){
+  g.save();g.strokeStyle='#ff5aaf';g.lineWidth=5;
+  for(const [peak,x,y,v,G,launch,end] of report.vision.suggestions){
+   if(t<launch||t>end)continue;
+   const dt=t-peak;
+   g.beginPath();g.arc(x+v*(dt-.06*dt*dt),y+G*dt*dt*(1+.028*dt),17,0,Math.PI*2);g.stroke();
   }
   g.restore();
  }

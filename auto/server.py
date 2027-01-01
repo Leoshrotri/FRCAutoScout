@@ -116,7 +116,7 @@ class App(BaseHTTPRequestHandler):
    if not q:return self.send(404,{})
    p=CACHE/(q['key']+'.mp4')
   elif CLOUD:return self.send(404,{})
-  elif re.fullmatch(r'mirage-context\.csv|mirage-comparison\.html|index\.html|scout\.js|automatic\.js|q(12|25|47)\.jpg|Mirage-Q(12|25|47)\.(html|mp4)',name):p=ROOT/name
+  elif re.fullmatch(r'vision-review\.html|mirage-context\.csv|mirage-comparison\.html|index\.html|scout\.js|automatic\.js|q(12|25|47)\.jpg|Mirage-Q(12|25|47)\.(html|mp4)',name):p=ROOT/name
   else:return self.send(404,{})
   if not p.is_file():return self.send(404,{})
   size=p.stat().st_size
