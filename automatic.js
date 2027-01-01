@@ -29,7 +29,14 @@ async function automatic(key,teamNumber,file=null){
  $('waiting').hidden=false;$('progress').value=0;$('step').textContent=usingCloud?'Connecting to the cloud…':'Connecting to the local engine…';
  $('form').querySelector('button').disabled=true;
  function done(){$('waiting').hidden=true;$('form').querySelector('button').disabled=false}
- function fail(e){done();msg(e.message);connection(false)}
+ function fail(e){
+  done();msg(e.message);connection(false);reviewed();
+  if(!usingCloud)return;
+  const local=document.createElement('a');
+  local.href='http://127.0.0.1:8765/'+(file?'':'#match='+encodeURIComponent(key)+'&team='+teamNumber);
+  local.textContent=file?' Open the local site and select your file again.':' Retry on this computer →';
+  $('msg').append(' Reviewed replays still work. Start the local engine first.',local);
+ }
  try{
   let upload;
   if(file){
@@ -244,7 +251,7 @@ if(location.origin===engine && location.hash){
  if(/^[a-zA-Z0-9_-]{11}$/.test(params.get('match')||'')&&/^[1-9][0-9]{0,4}$/.test(params.get('team')||'')){
   $('url').value='https://youtu.be/'+params.get('match');$('team').value=params.get('team');
   history.replaceState(null,'','/');
-  $('form').requestSubmit();
+  setTimeout(()=>$('form').requestSubmit(),0);
  }
 }
 

@@ -51,8 +51,9 @@
 <details><summary>Shot log</summary><div id="log"></div></details></div>
 <div class="row library"><h2>Mirage · 9995</h2><span class="muted">Tidal Tumble 2026 &nbsp; / &nbsp; Reviewed replays</span></div>
 <div class="cards" id="cards"></div>
+<p><a style="color:#12526c" href="mirage-comparison.html">Compare reviewed and automatic counts for 9995 →</a></p>
 <footer>Scouting estimates only. Each reviewed replay includes shot paths, a live count, shift breakdowns and an alliance check. On this public site, automatic analysis sends the match link or MP4 to the cloud engine. Only submit public footage you can share. New estimates may miss shots or confuse nearby robots.</footer></main>
-<script src="scout.js"></script><script src="automatic.js"></script><script>
+<script src="scout.js"></script><script src="automatic.js?v=compare1"></script><script>
 for(const button of document.querySelectorAll('button.sound')){
  const media=document.getElementById(button.dataset.video);
  const sync=()=>button.textContent=media.muted?'Unmute':'Mute';
