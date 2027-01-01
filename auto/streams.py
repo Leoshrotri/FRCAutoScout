@@ -9,31 +9,10 @@ import cv2 as cv
 def legs(video,rim,cache):
  if cache.exists():
   with np.load(cache) as f:return f['up'],f['down']
- v=cv.VideoCapture(str(video))
- fps=v.get(5);scale=1920/v.get(3)
- # Use the same solver on either side of the field.
- sign=1 if rim[0]>960 else -1
- mat=np.array([[scale*sign,0,1460-sign*rim[0]-1300],[0,scale,250-rim[1]]])
- f={}
- for i in range(int(v.get(7))):
-  if not v.grab():break
-  k=round(i*60/fps)
-  if k in f:continue
-  a=cv.warpAffine(v.retrieve()[1],mat,(640,440))
-  b,g,r=cv.split(a)
-  mask=cv.inRange(cv.subtract(cv.min(g,r),b),76,255)&cv.inRange(g,118,255)
-  dist=cv.distanceTransform(mask,cv.DIST_L2,3)
-  y,x=np.where((dist==cv.dilate(dist,np.ones((13,13),np.uint8)))&(dist>6.4))
-  if len(x):
-   pts=[]
-   for j in np.argsort(-dist[y,x]):
-    if all((px-x[j])**2+(py-y[j])**2>=12**2 for px,py in pts):
-     pts.append((int(x[j]),int(y[j])))
-   f[k]=np.array(pts)+[1300,0]
- v.release()
+ f=frame_points(video,rim,cache.with_suffix('.points.npz'))
  back={-i:a for i,a in f.items()}
  result=[]
- for direction,levels in [(-1,[340,305,280,255,230,205]),(1,[245,225,205,185,165])]:
+ for direction,levels in [(-1,[365,340,320,305,290,280,265,255,240,230,215,205,190]),(1,[263,250,245,235,225,215,205,195,185,175,165])]:
   raw=[row for h in levels for row in collect(f,back,h,direction)]
   result.append(merge(raw,direction).reshape(-1,6))
  np.savez_compressed(cache,up=result[0],down=result[1])
@@ -43,9 +22,9 @@ def track(f,t,x,y,sign=-1):
  pts=[[t,x,y]];vx=5 if t<0 else -6;vy=sign*13
  for k in range(t+1,t+19):
   p=f.get(k)
-  if p is None:break
+  if p is None:continue
   dt=k-pts[-1][0]
-  if dt>2:break
+  if dt>3:break
   pred=pts[-1][1:]+np.array([vx,vy])*dt
   d=np.linalg.norm(p-pred,axis=1)
   if d.min()>(10 if len(pts)<2 else 7):continue
@@ -64,16 +43,19 @@ def collect(f,back,level,sign):
    # trace upwards from either side of peak
    rev=sign==1
    a=track(back,-t,x,y) if rev else track(f,t,x,y)
-   if len(a)<7 or a[1,2]>=level or a[1,0]-a[0,0]>2:continue
+   if len(a)<6 or a[1,2]>=level or a[1,0]-a[0,0]>2:continue
    z=(a[:,0]-a[0,0])/60
    vx=np.polyfit(z,a[:,1],1)[0];g,vy,_=np.polyfit(z,a[:,2],2)
    if vy>-310 or abs(vx)>1100:continue
-   out.append([t,x,y,vx,vy,g,len(a)])
+   if len(a)<9 and (g<100 or g>2100 or np.std(a[:,1]-vx*z)>3):continue
+   out.append([t,x,y,vx,vy,g,len(a),set(map(tuple,a))])
  return np.array(out)
 
 def merge(a,sign):
  out=[];level=275 if sign<0 else 226
- for i,x,y,v,b,g,n in sorted(a,key=lambda z:-z[6]):
+ occupied=set()
+ for i,x,y,v,b,g,n,trace in sorted(a,key=lambda z:-z[6]):
+  if len(trace & occupied)>max(2,n*.35):continue
   if b>=-340 or abs(v)>850:continue
   g=np.clip(g,420,1200)
   dt=(level-y)/b
@@ -82,6 +64,7 @@ def merge(a,sign):
   dt=(-b-np.sqrt(disc))/(2*g)
   t=i/60-dt*sign;x=x+dt*v
   if any(abs(t-q[0])<.026 and abs(x-q[1])<17 for q in out):continue
+  occupied.update(trace)
   out.append([t,x,v,b+2*g*dt,g,n])
  return np.array(sorted(out))
 
@@ -173,7 +156,7 @@ def analyze_streams(d,team,color,rim,path,inset,up,down):
   votes=Counter(w for w in words[nearby] if w in names)
   # Look for repeated inset reads or one strong read on a stable track with
   # an independent partial read. Require the correct depth for the stream.
-  window=aux&(ir[:,0]>=start-.55)&(ir[:,0]<=stop+.55)
+  window=aux&(ir[:,0]>=start-.55)&(ir[:,0]<=stop+.95)
   compatible=window&((ir[:,2]-center)*depth>=-10)
   strong=compatible&(it==team)&(scores>-2)
   support=False
@@ -209,7 +192,13 @@ def analyze_streams(d,team,color,rim,path,inset,up,down):
   if returning and not support and origin!='bumper' and not other:origin='unresolved'
   if returning and abs(v)>355 and not support:origin='unresolved'
   # Reject passes going away from this hub.
-  if launch<1360 or (not returning and v>60):origin='unresolved'
+  if launch<1360 or (not returning and v>60 and not (support and abs(launch-1460)<90 and sum(e[11] for e in batch)>=len(batch)*.7)):
+   origin='unresolved'
+  if returning and support:
+   # The inset proves presence, not ownership of a second concurrent stream.
+   at_origin=active&(abs(canonical(r[:,1])-launch)<100)
+   rivals=Counter(w for w in words[at_origin] if w in names and w!=team)
+   if max(rivals.values(),default=0)>=2 and not direct:origin='unresolved'
   audit.append([round(float(start),2),round(float(stop),2),len(batch),origin,int(launch),int(y),dict((str(k),int(n)) for k,n in votes.items())])
   accepted=origin not in ('unresolved','other')
   reason=('inset' if support else 'inferred') if off or returning else ''
@@ -223,3 +212,96 @@ def analyze_streams(d,team,color,rim,path,inset,up,down):
    (results if accepted else unassigned).append(row)
  return dict(events=sorted(results),secondary=list(secondary[k] for k in sorted(secondary)),positionHints=hints,
              streamAudit=audit,otherFlights=sorted(unassigned),streamMode=True)
+
+def frame_points(video,rim,cache):
+ if cache.exists():
+  with np.load(cache) as data:
+   return {int(t):xy for t,xy in zip(data['times'],np.split(data['xy'],data['cuts']))}
+ v=cv.VideoCapture(str(video))
+ fps=v.get(5);scale=1920/v.get(3)
+ # Use the same solver on either side of the field.
+ sign=1 if rim[0]>960 else -1
+ mat=np.array([[scale*sign,0,1460-sign*rim[0]-1300],[0,scale,250-rim[1]]])
+ f={}
+ for i in range(int(v.get(7))):
+  if not v.grab():break
+  k=round(i*60/fps)
+  if k in f:continue
+  a=cv.warpAffine(v.retrieve()[1],mat,(640,440))
+  b,g,r=cv.split(a)
+  mask=cv.inRange(cv.subtract(cv.min(g,r),b),76,255)&cv.inRange(g,118,255)
+  dist=cv.distanceTransform(mask,cv.DIST_L2,3)
+  y,x=np.where((dist==cv.dilate(dist,np.ones((11,11),np.uint8)))&(dist>5.2))
+  if len(x):
+   pts=[]
+   for j in np.argsort(-dist[y,x])[:150]:
+    if all((px-x[j])**2+(py-y[j])**2>=10**2 for px,py in pts):
+     pts.append((int(x[j]),int(y[j])))
+   f[k]=np.array(pts)+[1300,0]
+ v.release()
+
+ if f:
+  np.savez_compressed(cache,times=list(f),xy=np.vstack(list(f.values())).astype(np.int16),cuts=np.cumsum([len(x) for x in f.values()])[:-1])
+ return f
+
+def align_frames(report,points,rim):
+ """Attach one-to-one pixel observations and check short descending runs at the rim."""
+ events=report['events']+report['otherFlights']
+ side=1 if rim[0]>960 else -1
+ traces=[{} for _ in events]
+ active={}
+ for i,e in enumerate(events):
+  for k in range(round(60*(e[0] if e[13]=='descent' else e[5])),round(60*e[6])+4):
+   active.setdefault(k,[]).append(i)
+ for k,ids in sorted(active.items()):
+  if k not in points:continue
+  p=points[k].astype(float)
+  p[:,0]=rim[0]+side*(p[:,0]-1460);p[:,1]+=rim[1]-250
+  expected=[];pred=[]
+  for i in ids:
+   t,x,y,v,G=events[i][:5];dt=k/60-t
+   pos=np.array([x+v*dt*(1-.06*dt),y+G*dt**2*(1+.028*dt)])
+   expected.append(pos)
+   prev=traces[i].get(k-1)
+   pred.append(pos if prev is None else prev+[v*(1-.12*dt)/60,2*G*dt/60])
+  dist=np.linalg.norm(np.array(expected)[:,None]-p,axis=2)
+  cost=.25*dist+.75*np.linalg.norm(np.array(pred)[:,None]-p,axis=2)
+  cost[dist>43]=100
+  rows,cols=linear_sum_assignment(np.minimum(cost,21))
+  for j,h in zip(rows,cols):
+   if cost[j,h]<21:traces[ids[j]][k]=p[h]
+ for e,trace in zip(events,traces):
+  contact=round(e[6]*60)
+  last=[(k,xy) for k,xy in trace.items() if abs(k-contact)<=6 and k/60>e[0]]
+  verdict='projected'
+  edge=rim[1]+13
+  for (k,a),(l,b) in zip(last,last[1:]):
+   if l-k>2 or not a[1]<=edge<=b[1] or b[1]-a[1]<3:continue
+   support=[xy for j,xy in last if k-5<=j<k]
+   if len(support)<2 or a[1]-support[0][1]<10:continue
+   x=a[0]+(b[0]-a[0])*(edge-a[1])/(b[1]-a[1])
+   dx=abs(x-(rim[0]-3*side))
+   if dx<70:
+    verdict='inside';e[7]=1
+   elif dx>82:
+    verdict='outside';e[7]=0
+   else:verdict='borderline'
+   break
+  # If the glass hides the last few frames, estimate only from a short
+  # observed descent towards the opening, never a launch extrapolated alone.
+  if verdict=='projected':
+   near=[(k,x,y) for k,(x,y) in last if edge-66<=y<=edge+8]
+   if len(near)>=3:
+    ticks,xs,ys=np.array(near).T
+    if np.ptp(ticks)>=2 and ys[-1]-ys[0]>=15 and ys[-1]>=edge-37 and np.all(np.diff(ys)>0):
+     slope,intercept=np.polyfit(ys,xs,1)
+     if abs(slope)<1.6 and np.max(abs(xs-ys*slope-intercept))<6:
+      dx=abs(intercept+edge*slope-rim[0]+3*side)
+      if dx<60:verdict='approach in';e[7]=1
+      elif dx>90:verdict='approach out';e[7]=0
+      else:verdict='borderline'
+  if verdict=='borderline' or (verdict=='projected' and e[13]=='rise'):
+   verdict='unknown'
+  if verdict=='unknown':e[7]=None
+  e.extend([verdict,[[k,round(x),round(y)] for k,(x,y) in trace.items() if k<=contact]])
+ return report

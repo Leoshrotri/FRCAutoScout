@@ -79,3 +79,24 @@ class Tracking(unittest.TestCase):
         out=analyze_streams(view,'2910',1,[1460,250,200],empty,view,empty,down)
         self.assertFalse(out['events'])
         self.assertEqual(len(out['otherFlights']),5)
+
+    def test_rise_only_keeps_unknown_result(self):
+        from streams import align_frames
+        e=[1,1550,100,-200,600,.5,1.5,0,1,7,1,0,'','rise','track']
+        report={'events':[e],'otherFlights':[]}
+        align_frames(report,{},[1460,250,200])
+        self.assertIsNone(e[7])
+        self.assertEqual(e[15],'unknown')
+
+    def test_rim_evidence_corrects_projection(self):
+        from streams import align_frames
+        e=[1,1460,100,0,640,.5,1.5,0,1,7,1,1,'','paired','track']
+        report={'events':[e],'otherFlights':[]}
+        points={k:np.array([[1460,264+10*(k-90)]]) for k in range(84,91)}
+        align_frames(report,points,[1460,250,200])
+        self.assertEqual((e[7],e[15]),(1,'inside'))
+
+    def test_close_distinct_tracks_survive_merge(self):
+        from streams import merge
+        a=[(60,x,275,-300,-700,700,10,{(i,x) for i in range(10)}) for x in (1600,1620)]
+        self.assertEqual(len(merge(a+[a[0]],-1)),2)

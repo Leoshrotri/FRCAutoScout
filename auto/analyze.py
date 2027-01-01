@@ -98,16 +98,19 @@ def run(key,team,progress=print,review=None):
   cap=cv2.VideoCapture(str(video));fps=cap.get(5);aspect=cap.get(3)/cap.get(4);cap.release()
   if fps>=55 and abs(aspect-16/9)<.02:
    from inset import scan_inset
-   from streams import legs,analyze_streams
+   from streams import legs,analyze_streams,frame_points,align_frames
    progress('Reading lower cameras independently',99)
    inset=scan_inset(video,CACHE,CACHE/(key+'-inset.npz'))
    if len(inset['rows'])>30 and np.any((inset['rows'][:,1]-960)*(rim[0]-960)>0):
     progress('Matching launch and descent streams',99)
-    up,down=legs(video,rim,CACHE/(key+'-'+side+'-legs.npz'))
+    cache=CACHE/(key+'-'+side+'-v3-legs.npz')
+    up,down=legs(video,rim,cache)
     if len(up)>10 and len(down)>10:
      streams=analyze_streams(d,team,c,rim,path,inset,up,down)
-     if streams['events']:report.update(streams)
+     if streams['events']:
+      points=frame_points(video,rim,cache.with_suffix('.points.npz'))
+      report.update(align_frames(streams,points,rim))
  return report
 if __name__=='__main__':
  result=run(sys.argv[1],sys.argv[2])
- print('Attempts',len(result['events']),'Likely in',sum(q[7] for q in result['events']),'Coverage',result['coverage'])
+ print('Attempts',len(result['events']),'Likely in',sum(q[7] or 0 for q in result['events']),'Coverage',result['coverage'])

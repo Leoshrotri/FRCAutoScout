@@ -84,7 +84,9 @@ function showReport(data,file){
  $('analysis').hidden=false;$('autoName').textContent='Team '+team;
  $('original').hidden=!!file; $('original').href='https://www.youtube.com/watch?v='+key;
  $('attempts').textContent=n||'—';$('makes').textContent=n?scored:'—';
- $('accuracy').textContent=pct(scored,n);$('coverage').textContent=coverage+'%';
+ const unknown=events.filter(q=>q[7]==null).length;
+ $('accuracy').parentNode.lastChild.textContent=unknown?'Classified shots only':'Est. accuracy';
+ $('accuracy').textContent=pct(scored,n-unknown);$('coverage').textContent=coverage+'%';
  $('warning').textContent=!n?'No attributable flights detected. Results are inconclusive.':
  (coverage<70||reads<12?'Low confidence. ':'Partial estimate. ')+
  'Counts cover detected flights only. Missing stretches and overlapping shots may change the result.';
@@ -103,6 +105,10 @@ function showReport(data,file){
   const other=data.otherFlights.filter(q=>q[14]==='other').length;
   $('evidence').textContent=count('bumper')+' attempts linked by bumper reads · '+count('track')+' by position · '+count('inset')+' by close-up · '+count('exclusion')+' by partner elimination. Excluded flights include '+other+' linked to other robots and '+(data.otherFlights.length-other)+' unresolved. Missing or duplicate detections can affect totals.';
  }
+ if(unknown){
+  $('warning').textContent=unknown+' unclear outcomes excluded from accuracy. Of '+(n-unknown)+' classified shots, '+scored+' likely went in and '+(n-unknown-scored)+' likely missed. '+events.filter(q=>q[15]==='projected').length+' outcomes rely on projected rim crossings. Numbers are estimates.';
+  $('evidence').textContent='Solid circles follow detected centers. Dotted circles show a projected position. Blue means the outcome is unclear. '+$('evidence').textContent;
+ }
  const runs=[];
  for(const a of events){
   let group=runs.at(-1);
@@ -111,7 +117,8 @@ function showReport(data,file){
  }
  $('runsList').replaceChildren();
  for(const group of runs){
-  const btn=document.createElement('button');btn.textContent=format(group[0][5])+' · '+group.filter(a=>a[7]).length+'/'+group.length+(group[0][12]?' · Inferred':'');
+  const unclear=group.filter(q=>q[7]==null).length;
+  const btn=document.createElement('button');btn.textContent=format(group[0][5])+' · '+group.filter(a=>a[7]).length+'/'+(group.length-unclear)+(unclear?' + '+unclear+' unclear':'')+(group[0][12]?' · Inferred':'');
   btn.onclick=()=>{replay.currentTime=Math.max(0,group[0][5]-.6);replay.playbackRate=.5;$('autoSpeed').value='.5';replay.play()};
   $('runsList').append(btn);
  }
@@ -131,6 +138,18 @@ function showReport(data,file){
   }catch{}
  }
  $('analysis').scrollIntoView({block:'start',behavior:'smooth'});
+}
+function observedCenter(trace,time){
+ if(!Array.isArray(trace)||!trace.length)return null;
+ const frame=Math.round(time*60);
+ const point=trace.find(p=>p[0]===frame);
+ return point?[point[1],point[2]]:null;
+}
+for(const dir of [-1,1]){
+ const btn=document.createElement('button');
+ btn.textContent=dir<0?'‹ Frame':'Frame ›';
+ btn.onclick=()=>{replay.pause();replay.currentTime=Math.max(0,Math.min(replay.duration,(Math.round(replay.currentTime*60)+dir)/60))};
+ $('saveAuto').before(btn);
 }
 function drawAuto(){
  if(!report)return;
@@ -176,29 +195,31 @@ function drawAuto(){
  }
  if(showOthers.checked && report.otherFlights){
   g.save();g.lineWidth=4;
-  for(const [peak,x,y,v,G,launch,end,,,,,,,leg,origin] of report.otherFlights){
+  for(const [peak,x,y,v,G,launch,end,,,,,,,leg,origin,,trace] of report.otherFlights){
    if(t<launch||t>end||(leg==='descent'&&t<peak))continue;
    const d=t-peak;
    g.strokeStyle=origin==='other'?'#dca2ff':'#bcc5d4';
-   g.beginPath();g.arc(x+v*(d-.06*d*d),y+G*(1+.028*d)*d*d,14,0,Math.PI*2);g.stroke();
+   g.beginPath();g.arc(...(observedCenter(trace,t)||[x+v*(d-.06*d*d),y+G*(1+.028*d)*d*d]),14,0,Math.PI*2);g.stroke();
   }
   g.restore();
  }
- let made=0,shots=0,finished=0;
- for(const [peak,x,y,v,G,launch,end,ok,weak,inferred,paired,reason,evidence] of events){
+ let made=0,shots=0,finished=0,unclear=0;
+ for(const [peak,x,y,v,G,launch,end,ok,weak,quality,inferred,paired,reason,evidence,,,trace] of events){
   if(t<launch)continue;
-  shots++;if(t>=end){made+=ok;finished++}
+  shots++;if(t>=end){if(ok==null)unclear++;else{made+=ok;finished++}}
   if(t>end+.23 || (evidence==='descent' && t<peak))continue;
   const d=Math.min(t,end)-peak;
-  let color=t<end?(weak?'#ffdc76':'#45f6ff'):ok?'#49ff8b':'#ff8845';
+  let color=t<end?(weak?'#ffdc76':'#45f6ff'):ok==null?'#65baff':ok?'#49ff8b':'#ff8845';
   g.lineWidth=3.5;g.strokeStyle=color;g.beginPath();
-  const pos=z=>[x+v*(z-.06*z*z),y+G*(1+.028*z)*z*z];
+  const pos=z=>observedCenter(trace,peak+z)||[x+v*(z-.06*z*z),y+G*(1+.028*z)*z*z];
   for(let z=Math.max(launch-peak,d-.24);z<d;z+=.012)g.lineTo(...pos(z));
   if(inferred)g.setLineDash([8,5]);
-  g.stroke();g.setLineDash([]);g.beginPath();g.arc(...pos(d),12,0,Math.PI*2);g.stroke();
+  g.stroke();
+  g.setLineDash(trace&&!observedCenter(trace,peak+d)?[3,5]:[]);
+  g.beginPath();g.arc(...pos(d),12,0,Math.PI*2);g.stroke();g.setLineDash([]);
  }
  $('at').textContent=format(t);$('timeline').value=t;
- $('liveTotals').textContent=shots+' shots · '+made+' in · '+pct(made,finished)+(status||(found?'':' · Outside tracked interval'));
+ $('liveTotals').textContent=shots+' shots · '+made+' in · '+pct(made,finished)+(unclear?' · '+unclear+' unclear':'')+(status||(found?'':' · Outside tracked interval'));
 }
 replay.onseeked=replay.ontimeupdate=drawAuto;
 function loop(){drawAuto();if(!replay.paused)requestAnimationFrame(loop)}
@@ -214,7 +235,7 @@ for(let [id,dir] of [['backShot',-1],['nextShot',1]])$(id).onclick=()=>{
  if(next)replay.currentTime=next[0];
 };
 $('saveAuto').onclick=()=>{
- const rows=['video_id,team,release_seconds,peak_seconds,rim_seconds,estimated_in,uncertain,inferred_identity,paired_descent,occlusion,flight_evidence,attribution',...report.events.map(q=>[report.key,report.team,...[q[5],q[0],q[6],q[7],q[8],q[10]??"",q[11]??"",q[12]??"",q[13]??"",q[14]??""]].join(','))];
+ const rows=['video_id,team,release_seconds,peak_seconds,rim_seconds,estimated_in,uncertain,inferred_identity,paired_descent,occlusion,flight_evidence,attribution,rim_evidence',...report.events.map(q=>[report.key,report.team,...[q[5],q[0],q[6],q[7],q[8],q[10]??"",q[11]??"",q[12]??"",q[13]??"",q[14]??"",q[15]??""]].join(','))];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='team-'+report.team+'-auto.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 
